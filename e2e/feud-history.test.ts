@@ -1,4 +1,5 @@
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import type { APIRequestContext, Page } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
 import { board } from '../src/lib/content/survey.ts';
 import type { Survey } from '../src/lib/content/types.ts';
 import { chooseSurveys, emptyServer, live, openFaceoff, seedPlayers, seedSavedRoster, surveyByQuestion } from './helpers.ts';

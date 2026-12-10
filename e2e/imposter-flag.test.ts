@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test';
-import { emptyServer, seedPairs, shot } from './helpers.ts';
+import { expect, test } from './fixtures.ts';
+import { emptyServer, seedPairs } from './helpers.ts';
 
 const toggle = (page: import('@playwright/test').Page, name: string) =>
 	page.getByRole('button', { name, exact: true });
@@ -57,7 +57,6 @@ test('Scenario: Imposter flag icons read as on and off', async ({ page }, info) 
 		await page.goto(`${server.origin}/spiele/imposter/inhalte`);
 		await expect(toggle(page, 'Hund | Katze austauschbar')).toHaveAttribute('aria-pressed', 'true');
 		await expect(toggle(page, 'Tee | Kaffee austauschbar')).toHaveAttribute('aria-pressed', 'false');
-		await shot(page, info, 'inhalte-imposter-flag');
 	} finally {
 		server.close();
 	}

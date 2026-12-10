@@ -15,12 +15,18 @@ npm run dev                       # http://localhost:5173
 ## Checks
 
 ```sh
-npm run proof        # typecheck, build, unit tests
-npm run proof:full   # proof + Playwright e2e on phone and desktop viewports
+npm run proof        # typecheck, build, unit and component tests
+npm run proof:full   # proof + Playwright e2e
+npm run coverage     # unit and component coverage, coverage/coverage-final.json
+npm run coverage:e2e -- e2e/<file>.test.ts   # client coverage of those e2e files, coverage-e2e/coverage-final.json
 ```
 
-`proof:full` serves the production build on `$PORT` (default 4173) with a throwaway database at
-`.e2e/$PORT.db`, so several runs on different ports don't interfere.
+Every Playwright worker serves the production build on `$PORT` plus its worker index (default 4173; two workers
+locally, three in CI) with its own throwaway database at `.e2e/<port>.db`, so workers and runs on different ports
+don't interfere. A test runs at the desktop size unless its title carries `@phone` (390×844, touch) or `@both`.
+`@smoke` marks the critical journeys and `@nightly` the long matrices: pull requests and pushes skip `@nightly`, while
+`proof:full` and the nightly workflow run everything. A failing CI test is retried once and keeps its trace. Coverage is
+evidence for moving a test down a tier, not a CI gate.
 
 ## Content import
 
@@ -52,7 +58,8 @@ start. `GET /healthz` answers 200 while the database does.
 To publish a release, bump `version` in `package.json` on `main`, then tag that commit `v<version>` and push the
 tag. The `release` workflow checks that the tag matches the version and that the commit's `ci` run from its push to
 `main` is green, then publishes the tarball that run built and e2e-tested, with its `.sha256`, as a GitHub release.
-Tagging is manual; tag soon after the merge, since the run's artifact expires after 90 days.
+Tagging is manual; tag soon after the merge, since the run's artifact expires after 90 days. The check name, the
+ruleset and the steps after a merge are in [`docs/release.md`](docs/release.md).
 
 ## Container image
 

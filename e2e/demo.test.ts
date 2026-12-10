@@ -1,7 +1,8 @@
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
 import { demo as imposterDemo } from '../src/lib/games/imposter/demo.ts';
 import { demo as wavelengthDemo } from '../src/lib/games/wavelength/demo.ts';
-import { emptyServer, seedRoster } from './helpers.ts';
+import { calm, emptyServer, seedRoster } from './helpers.ts';
 
 const IMPOSTER_STEPS = imposterDemo.steps.length;
 const WAVELENGTH_STEPS = wavelengthDemo.steps.length;
@@ -112,6 +113,7 @@ test('Scenario: Hidden information shown with Demo tag', async ({ page }) => {
 
 test('Scenario: Demo leaves real data untouched', async ({ page }) => {
 	test.setTimeout(90_000);
+	await calm(page);
 	await seedRoster(page, ['Mira', 'Noah', 'Olli']);
 	// a real state: the start page discards one that doesn't fit the game
 	await page.evaluate(() =>
@@ -210,6 +212,7 @@ test('Scenario: Demo steppable with reduced motion', async ({ page }) => {
 
 test('Scenario: Demo works with an empty database', async ({ page }, info) => {
 	test.setTimeout(90_000);
+	await calm(page);
 	const server = await emptyServer(info, 'demo');
 	try {
 		for (const type of ['imposter_pairs', 'wavelength_spectra'])

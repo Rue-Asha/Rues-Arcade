@@ -1,9 +1,9 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
 import { existsSync, readdirSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
-import { emptyServer, shot } from './helpers.ts';
+import { emptyServer } from './helpers.ts';
 
-test('Scenario: Tiles for registered games', async ({ page }) => {
+test('Scenario: Tiles for registered games @smoke', async ({ page }) => {
 	await page.goto('/');
 
 	for (const [name, slug, range] of [
@@ -24,7 +24,7 @@ test('Scenario: Tiles for registered games', async ({ page }) => {
 	await expect(page).toHaveURL(/\/spiele\/imposter$/);
 });
 
-test('Scenario: Bald tiles have no actions', async ({ page }, info) => {
+test('Scenario: Bald tiles have no actions', async ({ page }) => {
 	await page.goto('/');
 	const locked = page.locator('.tile.locked');
 
@@ -37,7 +37,6 @@ test('Scenario: Bald tiles have no actions', async ({ page }, info) => {
 
 	await locked.filter({ hasText: 'Charade' }).click();
 	await expect(page).toHaveURL(/\/$/);
-	await shot(page, info, 'home');
 });
 
 test('Scenario: New tiles carry their own badge', async ({ page }) => {

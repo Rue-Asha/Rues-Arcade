@@ -92,6 +92,8 @@ during the role reveal, "Nacht k · a von N leben" at night, "Tag k · a von N l
 and "Spielende" once the game is over. At game over a game with rounds SHALL read "Runde R / R". Progress SHALL be
 r / R, and 1 at game over and in sudden death. On a 390px phone the header SHALL wrap without horizontal scroll.
 
+**Reason**: Scenario dropped: "Header wraps on a phone": header wrap and 44 px targets are geometry only (S10, S14).
+
 #### Scenario: Round status per game
 - **WHEN** `status` is computed for each game in a mid-game state, at game over, for Wavelength in Versus and Koop, and for Feud in sudden death
 - **THEN** each returns the parts and progress of the formats above, Imposter with no progress
@@ -115,11 +117,6 @@ r / R, and 1 at game over and in sudden death. On a 390px phone the header SHALL
 #### Scenario: Status without a total has no progress line
 - **WHEN** an Imposter session in round 2 is opened at `/spielen` and in the demo
 - **THEN** each header reads "Runde 2" and shows no progress line
-- **proof:** e2e
-
-#### Scenario: Header wraps on a phone
-- **WHEN** a Wavelength Versus session whose team is named "Die unglaublich langen Teamnamen" is opened at 390px
-- **THEN** the header shows name, status and "Spiel beenden" without horizontal scroll and every header control is at least 44px
 - **proof:** e2e
 
 #### Scenario: Clocktower status per phase

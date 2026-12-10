@@ -12,6 +12,7 @@
 	onMount(() => {
 		silent = muted.value;
 		roster.ready();
+		document.documentElement.dataset.hydrated = '';
 	});
 
 	// into, out of and between Clocktower routes the theme changes inside a view transition, else at once

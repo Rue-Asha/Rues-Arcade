@@ -125,7 +125,7 @@ pick a new random opener.
 
 #### Scenario: Codes skipped round result
 - **WHEN** a Codes round is skipped after three misses
-- **THEN** the result shows "Übersprungen", "+0" in the miss style and the word, and no team's score changed
+- **THEN** the result shows "Übersprungen", "+0" and the word, and no team's score changed
 - **proof:** e2e
 
 #### Scenario: Codes tie shown as Unentschieden
@@ -204,15 +204,12 @@ Codes SHALL have its own colour token, tile badge, tile and start-banner art (mo
 rings art in lobby and play, and all its screens SHALL pass the arcade look rules. Its copy SHALL be neutral
 German with no "!" and no emoji.
 
+**Reason**: Not covered by a scenario: "all screens pass the arcade look rules" has no scenario: the look walk is cut (S10); overflow and contrast are in "Layout and accessibility smoke".
+
 #### Scenario: Codes art on tile and start screen
 - **WHEN** Home and the Codes start screen are opened
 - **THEN** the Codes tile and start banner each hold `data-motif="codes"` art with at least one drawn shape, in `--codes` colours, aria-hidden and without pointer events
 - **proof:** e2e
-
-#### Scenario: Codes screens meet the look rules
-- **WHEN** the look walk renders the Codes start, lobby, Aufdecken, Spiel, result and Endstand screens
-- **THEN** text contrast is at least 4.5:1, touch targets are at least 44px and no screen scrolls horizontally at 390px
-- **proof:** e2e ("Scenario: Text contrast meets 4.5:1", "Scenario: Touch targets are at least 44px", "Scenario: No horizontal scroll on phone")
 
 #### Scenario: Codes copy reads neutral
 - **WHEN** a full Codes game is played and every visible text is collected

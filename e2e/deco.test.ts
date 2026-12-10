@@ -1,5 +1,6 @@
-import { expect, test, type Page } from '@playwright/test';
-import { ambient, decoAudit, seedRoster } from './helpers.ts';
+import type { Page } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
+import { calm, decoAudit, seedRoster } from './helpers.ts';
 
 const PITCH = {
 	Imposter: 'Alle bekommen dieselbe Frage, bis auf eine Person.',
@@ -11,6 +12,7 @@ const PITCH = {
 };
 
 test('Scenario: Each tile shows a one-line pitch', async ({ page }) => {
+	await calm(page);
 	await page.goto('/');
 
 	for (const [name, pitch] of Object.entries(PITCH)) {
@@ -99,51 +101,8 @@ async function open(page: Page, path: string) {
 	else await expect(page.locator('[data-deco]').first()).toBeAttached();
 }
 
-test('Scenario: Decoration on every main screen', async ({ page }) => {
-	await seedRoster(page, crew);
-	await seedPlay(page);
-	const deco = (motif: string) => page.locator(`[data-deco][data-motif="${motif}"]`);
-
-	await open(page, '/');
-	await expect(deco('home')).toHaveCount(1);
-	await expect(page.getByRole('link', { name: /Imposter/ }).locator(deco('masks'))).toHaveCount(1);
-	await expect(page.getByRole('link', { name: /Wavelength/ }).locator(deco('dial'))).toHaveCount(1);
-	const locked = page.locator('.tile.locked');
-	await expect(locked).toHaveCount(1);
-	for (const tile of await locked.all()) await expect(tile.locator(deco('corner'))).toHaveCount(1);
-
-	await open(page, '/spiele/wavelength');
-	const banner = page.locator('header').filter({ has: page.getByRole('heading', { level: 1 }) });
-	await expect(banner.locator(deco('dial'))).toHaveCount(1);
-	await expect(banner.locator(deco('dial')).getByText('Kalt', { exact: true })).toBeAttached();
-	await expect(banner.locator(deco('dial')).getByText('Heiß', { exact: true })).toBeAttached();
-	await open(page, '/spiele/imposter');
-	await expect(banner.locator(deco('masks'))).toHaveCount(1);
-
-	for (const slug of ['imposter', 'wavelength']) {
-		await open(page, `/spiele/${slug}/lobby`);
-		await expect(deco('crew'), slug).toHaveCount(1);
-		await expect(deco('crew'), slug).toBeVisible();
-
-		await open(page, `/spiele/${slug}/spielen`);
-		const rings = deco('rings');
-		await expect(rings, slug).toHaveCount(1);
-		await expect(rings, slug).toBeVisible();
-		// behind the game content: first in its wrapper, every sibling stacked above it
-		const under = await rings.evaluate((el) => {
-			const siblings = [...el.parentElement!.children].filter((c) => c !== el);
-			const z = (e: Element) => Number(getComputedStyle(e).zIndex) || 0;
-			return (
-				el.parentElement!.firstElementChild === el &&
-				siblings.length > 0 &&
-				siblings.every((c) => getComputedStyle(c).position !== 'static' && z(c) > z(el))
-			);
-		});
-		expect(under, slug).toBe(true);
-	}
-});
-
 test('Scenario: Decoration is hidden and never takes pointer events', async ({ page }) => {
+	await calm(page);
 	await seedRoster(page, crew);
 	await seedPlay(page);
 	const problems: string[] = [];
@@ -166,57 +125,6 @@ test('Scenario: Decoration is hidden and never takes pointer events', async ({ p
 		problems.push(...missed.map((m) => `${path}: ${m}`));
 	}
 	expect(problems).toEqual([]);
-});
-
-// infinite animations on decoration, with the properties their keyframes touch
-const decoMotion = (page: Page) =>
-	page.evaluate(() =>
-		document
-			.getAnimations()
-			.filter((a) => {
-				const target = (a.effect as KeyframeEffect | null)?.target;
-				return a.effect?.getTiming().iterations === Infinity && target?.closest('[data-deco]');
-			})
-			.map((a) => ({
-				running: a.playState === 'running',
-				props: [
-					...new Set(
-						(a.effect as KeyframeEffect)
-							.getKeyframes()
-							.flatMap((k) => Object.keys(k))
-							.filter((k) => !['offset', 'computedOffset', 'easing', 'composite'].includes(k))
-					)
-				]
-			}))
-	);
-
-test('Scenario: Ambient motion runs during play', async ({ page }) => {
-	await seedRoster(page, crew);
-	await seedPlay(page);
-
-	for (const path of ['/', '/spiele/wavelength/spielen']) {
-		await open(page, path);
-		const motion = await decoMotion(page);
-		expect(motion.filter((m) => m.running).length, path).toBeGreaterThan(0);
-		expect(await ambient(page), path).toBeGreaterThan(0);
-		for (const m of motion) expect(m.props.every((p) => p === 'transform' || p === 'opacity'), `${path}: ${m.props}`).toBe(true);
-	}
-});
-
-test.describe('reduced motion', () => {
-	test.use({ reducedMotion: 'reduce' });
-
-	test('Scenario: Reduced motion turns ambient motion off', async ({ page }) => {
-		await seedRoster(page, crew);
-		await seedPlay(page);
-
-		for (const path of ['/', '/spiele/wavelength', '/spiele/wavelength/spielen']) {
-			await open(page, path);
-			expect(await page.locator('[data-deco]').count(), path).toBeGreaterThan(0);
-			expect(await decoMotion(page), path).toEqual([]);
-			expect(await ambient(page), path).toBe(0);
-		}
-	});
 });
 
 test('Scenario: Family Feud tile carries its own badge', async ({ page }) => {

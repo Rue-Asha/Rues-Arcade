@@ -1,16 +1,16 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
-import { deleteSurvey, shot, surveyByQuestion } from './helpers.ts';
+import type { Locator, Page } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
+import { deleteSurvey, surveyByQuestion } from './helpers.ts';
 
 const inhalte = '/spiele/family-feud/inhalte';
 
-// phone and desktop share one database and run in parallel, so each project gets its own question text
 const card = (page: Page, question: string): Locator =>
 	page.getByRole('listitem').filter({ has: page.getByText(question, { exact: true }) });
 
 const answers = (c: Locator) => c.getByRole('list', { name: 'Antworten' }).getByRole('listitem');
 
-test('Scenario: Add, edit and delete a survey', async ({ page }, info) => {
-	const question = `Nenne ein Obst (${info.project.name})`;
+test('Scenario: Add, edit and delete a survey', async ({ page }) => {
+	const question = 'Nenne ein Obst';
 	await page.goto(inhalte);
 	const add = page.getByRole('form', { name: 'Neue Umfrage' });
 
@@ -23,7 +23,6 @@ test('Scenario: Add, edit and delete a survey', async ({ page }, info) => {
 
 	await expect(card(page, question)).toHaveCount(1);
 	await expect(answers(card(page, question))).toHaveText([/Apfel\s*40/, /Birne\s*30/, /Kiwi\s*20/]);
-	await shot(page, info, 'inhalte-family-feud');
 
 	await page.getByRole('button', { name: `${question} bearbeiten` }).click();
 	const edit = page.getByRole('form', { name: `${question} bearbeiten` });
@@ -45,9 +44,9 @@ test('Scenario: Add, edit and delete a survey', async ({ page }, info) => {
 	await expect(card(page, question)).toHaveCount(0);
 });
 
-test('Scenario: Bulk import of surveys on the Inhalte page', async ({ page, request }, info) => {
-	const one = `Nenne eine Farbe (${info.project.name})`;
-	const two = `Nenne ein Tier (${info.project.name})`;
+test('Scenario: Bulk import of surveys on the Inhalte page', async ({ page, request, baseURL }) => {
+	const one = 'Nenne eine Farbe';
+	const two = 'Nenne ein Tier';
 	await page.goto(inhalte);
 
 	await page
@@ -60,11 +59,11 @@ test('Scenario: Bulk import of surveys on the Inhalte page', async ({ page, requ
 	await expect(card(page, two)).toHaveCount(1);
 	await expect(answers(card(page, two))).toHaveText([/Hund\s*50/, /Katze\s*30/, /Maus\s*10/]);
 
-	for (const q of [one, two]) await deleteSurvey(request, (await surveyByQuestion(request, q)).id);
+	for (const q of [one, two]) await deleteSurvey(request, (await surveyByQuestion(request, q, baseURL!)).id, baseURL!);
 });
 
-test('an invalid survey shows the server message and is kept in the form', async ({ page }, info) => {
-	const question = `Ungültig (${info.project.name})`;
+test('an invalid survey shows the server message and is kept in the form', async ({ page }) => {
+	const question = 'Ungültig';
 	await page.goto(inhalte);
 	const add = page.getByRole('form', { name: 'Neue Umfrage' });
 

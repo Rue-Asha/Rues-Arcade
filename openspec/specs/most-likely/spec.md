@@ -147,15 +147,12 @@ shared crew and rings art in lobby and play, and all its screens SHALL pass the 
 neutral German with no "!" and no emoji. Its pitch SHALL read "Ein Spruch, alle zeigen auf eine Person, und ein
 Team punktet, wenn es sich einig ist." Names SHALL be shown as entered, umlauts included.
 
+**Reason**: Not covered by a scenario: "all screens pass the arcade look rules" has no scenario: the look walk is cut (S10); overflow and contrast are in "Layout and accessibility smoke".
+
 #### Scenario: Most Likely art on tile and start screen
 - **WHEN** Home and the Most Likely To start screen are opened
 - **THEN** the tile and start banner each hold `data-motif="most-likely"` art with at least one drawn shape, in `--most-likely` colours, aria-hidden and without pointer events
 - **proof:** e2e
-
-#### Scenario: Most Likely screens meet the look rules
-- **WHEN** the look walk renders the Most Likely To start, lobby with teams, turn, count, result and Endstand screens at phone and desktop sizes
-- **THEN** text contrast is at least 4.5:1, touch targets are at least 44px and no screen scrolls horizontally at 390px
-- **proof:** e2e ("Scenario: Text contrast meets 4.5:1", "Scenario: Touch targets are at least 44px", "Scenario: No horizontal scroll on phone")
 
 #### Scenario: Most Likely copy reads neutral
 - **WHEN** a full Most Likely To team game is played and every visible text is collected

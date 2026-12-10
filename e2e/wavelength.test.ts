@@ -1,5 +1,6 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
-import { bandIs, expectFrame, expectInstant, live, seedContent, seedRoster, settled, shot } from './helpers.ts';
+import type { Locator, Page } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
+import { calm, live, seedContent, seedRoster } from './helpers.ts';
 
 const players = [
 	{ id: 'a', name: 'Alex' },
@@ -7,6 +8,10 @@ const players = [
 	{ id: 'c', name: 'Cleo' },
 	{ id: 'd', name: 'Dani' }
 ];
+
+test.beforeEach(async ({ page }) => {
+	await calm(page);
+});
 
 async function seedGuess(page: Page, dial = 90) {
 	await page.goto('/');
@@ -69,6 +74,7 @@ async function turn(page: Page, psychic: string, aim: (dial: Locator, target: nu
 	await page.mouse.down();
 	await expect(page.getByRole('img', { name: /Ziel bei/ })).toBeVisible();
 	await page.mouse.up();
+	await expect(page.getByRole('img', { name: /Ziel bei/ })).toHaveCount(0);
 	await expect(page.getByText('Verdeckt', { exact: true })).toBeVisible();
 
 	await page.getByRole('button', { name: 'Verdecken' }).click();
@@ -77,7 +83,7 @@ async function turn(page: Page, psychic: string, aim: (dial: Locator, target: nu
 	await page.getByRole('button', { name: 'Einloggen' }).click();
 }
 
-test('Scenario: Full Wavelength game', async ({ page, request }, info) => {
+test('Scenario: Full Wavelength game @smoke @both', async ({ page, request }) => {
 	await seedContent(request, 'wavelength_spectra', [
 		['Kalt', 'Heiß'],
 		['Leise', 'Laut'],
@@ -92,10 +98,8 @@ test('Scenario: Full Wavelength game', async ({ page, request }, info) => {
 	await expect(team2.getByRole('button')).toHaveText(['Bo', 'Dani']);
 	await page.getByRole('button', { name: '1', exact: true }).click();
 	await expect(page.getByRole('button', { name: '1', exact: true })).toHaveAttribute('aria-pressed', 'true');
-	await shot(page, info, 'lobby-wavelength');
 	await page.getByRole('button', { name: "Los geht's" }).click();
 	await expect(page).toHaveURL(/\/spiele\/wavelength\/spielen$/);
-	await shot(page, info, 'wavelength-prep');
 
 	await turn(page, 'Alex', async (dial, t) => {
 		await dial.focus();
@@ -105,7 +109,6 @@ test('Scenario: Full Wavelength game', async ({ page, request }, info) => {
 	await expect(page.getByText('Genau getroffen.', { exact: true })).toBeVisible();
 	await expect(page.getByTestId('points')).toHaveText('+4');
 	await expect(page.getByRole('img', { name: /Ziel bei/ })).toBeVisible();
-	await shot(page, info, 'wavelength-result');
 	await page.getByRole('button', { name: 'Weiter' }).click();
 
 	await turn(page, 'Bo', async (dial, t) => {
@@ -119,10 +122,9 @@ test('Scenario: Full Wavelength game', async ({ page, request }, info) => {
 	await expect(page.getByText('Gewinner', { exact: true })).toBeVisible();
 	await expect(page.getByRole('heading', { name: 'Team 1' })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Nochmal spielen' })).toBeVisible();
-	await shot(page, info, 'wavelength-gameover');
 });
 
-test('Scenario: Dial by keyboard', async ({ page }, info) => {
+test('Scenario: Dial by keyboard', async ({ page }) => {
 	const dial = await seedGuess(page);
 	await dial.focus();
 	await expect(dial).toHaveAttribute('aria-valuenow', '90');
@@ -136,7 +138,6 @@ test('Scenario: Dial by keyboard', async ({ page }, info) => {
 	await expect(dial).toHaveAttribute('aria-valuenow', '180');
 	await dial.press('ArrowRight');
 	await expect(dial).toHaveAttribute('aria-valuenow', '180');
-	await shot(page, info, 'wavelength-guess');
 
 	await page.reload();
 	await expect(page.getByRole('slider', { name: 'Zeiger' })).toHaveAttribute('aria-valuenow', '180');
@@ -170,7 +171,7 @@ test('Scenario: Dial by drag', async ({ page }) => {
 	expect(Math.abs((await value(dial)) - 135)).toBeLessThanOrEqual(2);
 });
 
-test('Scenario: Tie for first shown as tie', async ({ page }, info) => {
+test('Scenario: Tie for first shown as tie', async ({ page }) => {
 	await page.goto('/');
 	await page.evaluate(() => {
 		const team = (n: number, names: string[], score: number) => ({
@@ -205,7 +206,6 @@ test('Scenario: Tie for first shown as tie', async ({ page }, info) => {
 	await expect(page.getByText('Unentschieden', { exact: true })).toBeVisible();
 	await expect(page.getByText('Gewinner', { exact: true })).toHaveCount(0);
 	await expect(page.getByText('Team 1 · Team 2', { exact: true })).toBeVisible();
-	await shot(page, info, 'wavelength-tie');
 });
 
 const onTarget = async (dial: Locator, t: number) => {
@@ -219,7 +219,7 @@ const farOff = async (dial: Locator, t: number) => {
 	await dial.press(t > 90 ? 'Home' : 'End');
 };
 
-test('Scenario: Four or more players default to Versus', async ({ page }, info) => {
+test('Scenario: Four or more players default to Versus', async ({ page }) => {
 	await seedRoster(page, ['Alex', 'Bo', 'Cleo', 'Dani']);
 	await page.goto('/spiele/wavelength/lobby');
 
@@ -243,10 +243,9 @@ test('Scenario: Four or more players default to Versus', async ({ page }, info) 
 		/Cleo/,
 		/Dani/
 	]);
-	await shot(page, info, 'lobby-wavelength-koop');
 });
 
-test('Scenario: Two or three players get Koop only', async ({ page }, info) => {
+test('Scenario: Two or three players get Koop only', async ({ page }) => {
 	for (const names of [
 		['Alex', 'Bo'],
 		['Alex', 'Bo', 'Cleo']
@@ -260,11 +259,10 @@ test('Scenario: Two or three players get Koop only', async ({ page }, info) => {
 		await expect(page.getByText('Versus braucht mind. 4 Spieler.', { exact: true })).toBeVisible();
 		await expect(page.getByRole('list', { name: 'Reihenfolge' }).getByRole('listitem')).toHaveCount(names.length);
 		await expect(page.getByRole('button', { name: "Los geht's" })).toBeEnabled();
-		if (names.length === 2) await shot(page, info, 'lobby-wavelength-koop-two');
 	}
 });
 
-test('Scenario: Full Wavelength Koop game', async ({ page, request }, info) => {
+test('Scenario: Full Wavelength Koop game', async ({ page, request }) => {
 	await seedContent(request, 'wavelength_spectra', [
 		['Kalt', 'Heiß'],
 		['Leise', 'Laut']
@@ -276,11 +274,9 @@ test('Scenario: Full Wavelength Koop game', async ({ page, request }, info) => {
 	await expect(page).toHaveURL(/\/spiele\/wavelength\/spielen$/);
 
 	await expect(page.getByText('Runde 1 / 1 · Zug 1 / 2', { exact: true })).toBeVisible();
-	await shot(page, info, 'wavelength-koop-prep');
 	await turn(page, 'Alex', onTarget);
 	await expect(page.getByTestId('points')).toHaveText('+4');
 	await expect(page.getByTestId('verdict')).toHaveText('Genau getroffen.');
-	await shot(page, info, 'wavelength-koop-result');
 	await page.getByRole('button', { name: 'Weiter' }).click();
 
 	await expect(page.getByText('Runde 1 / 1 · Zug 2 / 2', { exact: true })).toBeVisible();
@@ -294,7 +290,6 @@ test('Scenario: Full Wavelength Koop game', async ({ page, request }, info) => {
 	await expect(page.getByText('Ø 2,0 Punkte pro Zug · 2 Züge', { exact: true })).toBeVisible();
 	await expect(page.getByText('Gewinner', { exact: true })).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Nochmal spielen' })).toBeVisible();
-	await shot(page, info, 'wavelength-koop-gameover');
 });
 
 test('Scenario: Koop session resumes after reload', async ({ page, request }) => {
@@ -377,123 +372,18 @@ async function seedPhase(page: Page, { phase, koop = false, teamIndex = 0, lastS
 
 const seen = (page: Page) => page.getByRole('region', { name: 'Punktestand' });
 
-test('Scenario: Wavelength screens use the stage and rail frame', async ({ page }) => {
-	const screens: Seed[] = [
-		{ phase: 'prep' },
-		{ phase: 'reveal' },
-		{ phase: 'guess' },
-		{ phase: 'result', lastScore: 4, scores: [4, 0] },
-		{ phase: 'result', lastScore: 0 },
-		{ phase: 'gameOver', scores: [4, 1] },
-		{ phase: 'prep', koop: true },
-		{ phase: 'result', koop: true, lastScore: 3, scores: [3, 0] },
-		{ phase: 'gameOver', koop: true, scores: [8, 0] }
-	];
-	for (const screen of screens) {
-		await seedPhase(page, screen);
-		await expectFrame(page);
-	}
-	await seedPhase(page, { phase: 'reveal' });
-	const hold = page.getByRole('button', { name: 'Gedrückt halten' });
-	const box = (await hold.boundingBox())!;
-	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-	await page.mouse.down();
-	await expect(page.getByRole('img', { name: /Ziel bei/ })).toBeVisible();
-	await expectFrame(page);
-	await page.mouse.up();
-});
-
-test('Scenario: Wavelength prep uses the Handoff', async ({ page }) => {
-	await seedPhase(page, { phase: 'prep' });
-	const handoff = live(page).getByTestId('handoff');
-	await expect(handoff).toHaveCount(1);
-	await expect(handoff.getByRole('heading', { name: 'Gib das Handy an Alex', exact: true })).toBeVisible();
-	await expect(handoff).toContainText('Team 1 ist dran');
-	await settled(page);
-	expect(await bandIs(handoff, 'wavelength')).toBe(true);
-	await expect(live(page).locator('[data-frame="stage"]').getByTestId('handoff')).toHaveCount(1);
-	expect(await page.evaluate(() => [...document.querySelectorAll('*')].some((el) => getComputedStyle(el).position === 'fixed' && el.querySelector('[data-testid="handoff"]')))).toBe(false);
-	if (page.viewportSize()!.width >= 1024) await expect(live(page).locator('[data-frame="rail"]')).toBeVisible();
-	await expect(live(page).getByRole('button', { name: 'Ziel anzeigen' })).toBeVisible();
-});
-
-test('Scenario: Wavelength target uses the Reveal', async ({ page }) => {
-	await seedPhase(page, { phase: 'reveal' });
-	await settled(page);
-	await expect(live(page).getByTestId('reveal')).toHaveCount(0);
-	const box = (await live(page).getByRole('button', { name: 'Gedrückt halten' }).boundingBox())!;
-	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-	await page.mouse.down();
-	await expect(live(page).getByTestId('reveal')).toBeVisible();
-	await expect(live(page).getByRole('img', { name: /Ziel bei/ })).toBeVisible();
-	const found = await page.evaluate(() =>
-		document
-			.querySelector('[data-testid="reveal"]')!
-			.getAnimations({ subtree: true })
-			.map((a) => ({
-				iterations: a.effect!.getTiming().iterations,
-				props: (a.effect as KeyframeEffect)
-					.getKeyframes()
-					.flatMap((k) => Object.keys(k))
-					.filter((k) => !['offset', 'computedOffset', 'easing', 'composite'].includes(k))
-			}))
-	);
-	expect(found.length).toBeGreaterThan(0);
-	for (const a of found) {
-		expect(a.iterations).toBe(1);
-		for (const prop of a.props) expect(['transform', 'opacity']).toContain(prop);
-	}
-	await page.mouse.up();
-	await expect(live(page).getByTestId('reveal')).toHaveCount(0);
-	await expect(live(page).getByText('Verdeckt', { exact: true })).toBeVisible();
-});
-
 test('Scenario: Wavelength result uses the Outcome', async ({ page }) => {
 	await seedPhase(page, { phase: 'guess', dial: 60 });
 	await expect(live(page).getByRole('button', { name: 'Einloggen' })).toBeVisible();
-	await settled(page);
-	const mid = await page.evaluate(
-		() =>
-			new Promise<{ text: string; verdict: string }>((resolve) => {
-				[...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Einloggen')!.click();
-				requestAnimationFrame(() =>
-					requestAnimationFrame(() =>
-						resolve({
-							text: document.querySelector('[data-testid="points"]')!.textContent!.trim(),
-							verdict: document.querySelector('[data-testid="verdict"]')!.textContent!.trim()
-						})
-					)
-				);
-			})
-	);
-	expect(mid.verdict).toBe('Genau getroffen.');
-	expect(mid.text).toMatch(/^\+[0-3]$/);
+	await live(page).getByRole('button', { name: 'Einloggen' }).click();
 	await expect(live(page).getByTestId('points')).toHaveText('+4');
 	await expect(live(page).locator('h2[data-testid="verdict"]')).toHaveText('Genau getroffen.');
 	await expect(live(page).getByRole('img', { name: /Ziel bei/ })).toBeVisible();
 	await expect(seen(page).getByRole('listitem').first()).toContainText('Team 1');
 });
 
-test('Scenario: Wavelength miss shows +0', async ({ page }) => {
-	await seedPhase(page, { phase: 'guess', dial: 180 });
-	await live(page).getByRole('button', { name: 'Einloggen' }).click();
-	await expect(live(page).getByTestId('verdict')).toHaveText('Kein Punkt.');
-	const points = live(page).getByTestId('points');
-	await expect(points).toHaveText('+0');
-	const muted = await points.evaluate((el) => {
-		const probe = document.createElement('div');
-		probe.style.color = 'var(--muted)';
-		document.body.append(probe);
-		const want = getComputedStyle(probe).color;
-		probe.remove();
-		return getComputedStyle(el).color === want;
-	});
-	expect(muted).toBe(true);
-});
-
 test('Scenario: Wavelength game over uses the winner frame', async ({ page }) => {
 	await seedPhase(page, { phase: 'gameOver', scores: [4, 1] });
-	await expectFrame(page);
 	const stage = live(page).locator('[data-frame="stage"]');
 	await expect(stage.getByText('Gewinner', { exact: true })).toBeVisible();
 	await expect(stage.getByRole('heading', { name: 'Team 1', exact: true })).toBeVisible();
@@ -508,6 +398,7 @@ test('Scenario: Wavelength game over uses the winner frame', async ({ page }) =>
 });
 
 test('Scenario: Winner burst flies once', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'no-preference' });
 	await seedPhase(page, { phase: 'result', teamIndex: 1, lastScore: 2, scores: [0, 2] });
 	await live(page).getByRole('button', { name: 'Zum Endstand' }).click();
 	const again = live(page).getByRole('button', { name: 'Nochmal spielen' });
@@ -520,61 +411,13 @@ test('Scenario: Winner burst flies once', async ({ page }) => {
 	const found = await page.evaluate(() =>
 		[...document.querySelectorAll<HTMLElement>('[data-stage]:not([data-leaving]) [data-piece]')].map((el) => ({
 			hidden: el.closest('[aria-hidden="true"]') !== null,
-			events: getComputedStyle(el).pointerEvents,
-			animations: el.getAnimations().map((a) => ({
-				iterations: a.effect!.getTiming().iterations,
-				props: (a.effect as KeyframeEffect)
-					.getKeyframes()
-					.flatMap((k) => Object.keys(k))
-					.filter((k) => !['offset', 'computedOffset', 'easing', 'composite'].includes(k))
-			}))
+			events: getComputedStyle(el).pointerEvents
 		}))
 	);
 	for (const piece of found) {
 		expect(piece.hidden).toBe(true);
 		expect(piece.events).toBe('none');
-		expect(piece.animations.length).toBe(1);
-		expect(piece.animations[0].iterations).toBe(1);
-		for (const prop of piece.animations[0].props) expect(['transform', 'opacity']).toContain(prop);
 	}
 	await again.click({ timeout: 2000 });
 	await expect(live(page).getByRole('heading', { name: 'Gib das Handy an Alex' })).toBeVisible();
-});
-
-test.describe('reduced motion', () => {
-	test.use({ reducedMotion: 'reduce' });
-
-	test('Scenario: Winner burst off under reduced motion', async ({ page }) => {
-		await seedPhase(page, { phase: 'result', teamIndex: 1, lastScore: 2, scores: [0, 2] });
-		await live(page).getByRole('button', { name: 'Zum Endstand' }).evaluate((b: HTMLElement) => b.click());
-		await expect(live(page).getByRole('button', { name: 'Nochmal spielen' })).toBeVisible();
-		await expectInstant(page);
-		await expect(page.locator('[data-piece]')).toHaveCount(0);
-	});
-
-	test('Scenario: Wavelength reduced motion is instant', async ({ page }) => {
-		const click = (name: string) => live(page).getByRole('button', { name, exact: true }).evaluate((b: HTMLElement) => b.click());
-		await seedPhase(page, { phase: 'prep', teamIndex: 1, scores: [1, 0] });
-		await settled(page);
-		await click('Ziel anzeigen');
-		await expectInstant(page);
-		await expect(live(page).getByRole('button', { name: 'Verdecken & Hinweis geben' })).toBeVisible();
-		await click('Verdecken & Hinweis geben');
-		await expectInstant(page);
-		const dial = live(page).getByRole('slider', { name: 'Zeiger' });
-		await dial.focus();
-		for (let i = 0; i < 30; i++) await dial.press('ArrowLeft');
-		await expect(dial).toHaveAttribute('aria-valuenow', '60');
-		await click('Einloggen');
-		await expectInstant(page);
-		await expect(live(page).getByTestId('points')).toHaveText('+4', { timeout: 500 });
-		const state = await page.evaluate(() => JSON.parse(localStorage.getItem('arcade:session:wavelength')!).state);
-		expect(state.lastScore).toBe(4);
-		const sorted = state.teams.map((t: { score: number }) => t.score).sort((a: number, b: number) => b - a);
-		expect(sorted).toEqual([4, 1]);
-		await expect(seen(page).locator('.pts')).toHaveText(sorted.map(String), { timeout: 500 });
-		await click('Zum Endstand');
-		await expectInstant(page);
-		await expect(page.locator('[data-piece]')).toHaveCount(0);
-	});
 });

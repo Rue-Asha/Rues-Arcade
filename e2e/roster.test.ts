@@ -1,18 +1,17 @@
-import { expect, test, type Page } from '@playwright/test';
-import { shot } from './helpers.ts';
+import type { Page } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
 
 const crew = (page: Page) => page.getByRole('region', { name: 'Dabei' }).getByRole('listitem');
 
-test('Scenario: First run shows empty roster prompt', async ({ page }, info) => {
+test('Scenario: First run shows empty roster prompt', async ({ page }) => {
 	await page.goto('/spieler');
 
 	await expect(page.getByText('Noch keine Spieler')).toBeVisible();
 	await expect(crew(page)).toHaveCount(0);
 	await expect(page.getByLabel('Name')).toBeVisible();
-	await shot(page, info, 'spieler-leer');
 });
 
-test('Scenario: Roster survives reload', async ({ page }, info) => {
+test('Scenario: Roster survives reload @smoke', async ({ page }) => {
 	await page.goto('/spieler');
 	const name = page.getByLabel('Name');
 
@@ -27,7 +26,6 @@ test('Scenario: Roster survives reload', async ({ page }, info) => {
 
 	await page.reload();
 	await expect(crew(page)).toHaveText([/Bo/, /Alex/]);
-	await shot(page, info, 'spieler');
 });
 
 test('rename, remove and rejected names show a message', async ({ page }) => {

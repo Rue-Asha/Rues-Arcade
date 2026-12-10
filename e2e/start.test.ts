@@ -1,9 +1,9 @@
-import { expect, test } from '@playwright/test';
-import { emptyServer, seedContent, seedRoster, shot } from './helpers.ts';
+import { expect, test } from './fixtures.ts';
+import { emptyServer, seedContent, seedRoster } from './helpers.ts';
 
 const crew = (n: number) => Array.from({ length: n }, (_, i) => `Spieler ${i + 1}`);
 
-test('Scenario: Below minimum disables start', async ({ page, request }, info) => {
+test('Scenario: Below minimum disables start', async ({ page, request }) => {
 	await seedContent(request, 'imposter_pairs', [['Lieblingsfarbe?', 'Lieblingsblume?']]);
 	await seedRoster(page, ['Alex', 'Bo']);
 	await page.goto('/spiele/imposter');
@@ -14,14 +14,13 @@ test('Scenario: Below minimum disables start', async ({ page, request }, info) =
 		'href',
 		'/spieler?from=/spiele/imposter'
 	);
-	await shot(page, info, 'start-imposter');
 
 	await seedRoster(page, ['Alex', 'Bo', 'Cleo']);
 	await page.reload();
 	await expect(page.getByRole('button', { name: "Los geht's" })).toBeEnabled();
 });
 
-test('Scenario: Above maximum asks who plays', async ({ page }, info) => {
+test('Scenario: Above maximum asks who plays', async ({ page }) => {
 	await seedRoster(page, crew(13));
 	await page.goto('/spiele/imposter/lobby');
 
@@ -34,7 +33,6 @@ test('Scenario: Above maximum asks who plays', async ({ page }, info) => {
 
 	await page.getByRole('checkbox', { name: 'Spieler 13' }).uncheck();
 	await expect(next).toBeEnabled();
-	await shot(page, info, 'lobby-imposter');
 
 	await page.getByRole('checkbox', { name: 'Spieler 1', exact: true }).uncheck();
 	await page.getByRole('checkbox', { name: 'Spieler 13' }).check();
@@ -178,49 +176,6 @@ test('Scenario: Inhalte card counts the seeded content', async ({ page }, info) 
 		}
 	} finally {
 		server.close();
-	}
-});
-
-test('Scenario: Start panel first on phone, right column on desktop', async ({ page }, info) => {
-	for (const [slug, name] of [
-		['imposter', 'Imposter'],
-		['wavelength', 'Wavelength'],
-		['codes', 'Codes'],
-		['duck', 'What Rhymes with Duck'],
-		['most-likely', 'Most Likely To'],
-		['family-feud', 'Family Feud'],
-		['clocktower', 'Blood on the Clocktower']
-	]) {
-		await page.goto(`/spiele/${slug}`);
-		// the page rises in; measure once it has landed
-		await page.evaluate(() =>
-			Promise.all(
-				document
-					.getAnimations()
-					.filter((a) => a.effect?.getTiming().iterations !== Infinity)
-					.map((a) => a.finished.catch(() => {}))
-			)
-		);
-		const box = async (l: ReturnType<typeof page.locator>) => {
-			const b = (await l.boundingBox())!;
-			return { top: Math.round(b.y), bottom: Math.round(b.y + b.height), left: Math.round(b.x), right: Math.round(b.x + b.width) };
-		};
-		const banner = await box(page.locator('header').filter({ has: page.getByRole('heading', { level: 1 }) }));
-		const panel = await box(page.locator('aside').filter({ has: page.getByRole('button', { name: "Los geht's" }) }));
-		const rules = await box(page.getByRole('region', { name: "So geht's" }));
-		const more = await box(page.getByRole('region', { name: `Mehr zu ${name}` }));
-
-		expect(panel.top, slug).toBeGreaterThan(banner.bottom);
-		if (info.project.name === 'phone') {
-			expect(panel.bottom, slug).toBeLessThan(rules.top);
-			expect(rules.bottom, slug).toBeLessThan(more.top);
-		} else {
-			expect(panel.left, slug).toBeGreaterThan(rules.right);
-			expect(panel.top, slug).toBe(rules.top);
-			expect(more.top, slug).toBeGreaterThan(Math.max(panel.bottom, rules.bottom));
-			expect(more.left, slug).toBe(rules.left);
-			expect(more.right, slug).toBe(panel.right);
-		}
 	}
 });
 

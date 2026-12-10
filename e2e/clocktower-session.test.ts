@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
 import { F5, seated } from '../src/lib/games/clocktower/fixtures.ts';
 import { play, seedClocktower } from './clocktower-session.ts';
 import { seedRoster } from './helpers.ts';

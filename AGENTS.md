@@ -11,13 +11,33 @@ Kit config lives in `vite.config.ts` (`sveltekit({ ... })`); Kit 3 refuses a `sv
 - ship: merge
 - release: tag
 
-`proof` = svelte-check, build, vitest. `proof:full` adds Playwright (projects `phone` 390×844 touch,
-`desktop` 1280×800) against `node build` on `$PORT` (default 4173) with `DATABASE_PATH=.e2e/$PORT.db`,
-removed before each run. With `E2E_APP_DIR` set (CI: the unpacked tarball) it serves that dir's build instead.
-The server runs behind a proxy: without `PROTOCOL_HEADER` (or `ORIGIN`) Kit's CSRF check rejects form posts
-and DELETEs over plain http; e2e sends `x-forwarded-proto: http` for that reason. Unit tests live next to the
-code as `src/**/*.test.ts` (plus `scripts/*.test.ts`); e2e in `e2e/`. An e2e test that sets its own viewport
-or only uses `request` runs in one project (`test.skip(info.project.name !== …)`); everything else runs in both.
+`proof` = svelte-check, build, vitest (the `unit` and `component` projects). `proof:full` adds Playwright. A test runs
+in the `desktop` project (1280×800) unless its title carries `@phone` (the `phone` project, 390×844 touch) or `@both`
+(both projects); no title carries both. Every Playwright worker starts its own `node build` through the worker fixture
+in `e2e/fixtures.ts` (every e2e file imports `test` from `./fixtures.ts`): port `$PORT` (default 4173) plus the
+worker's index, `DATABASE_PATH=.e2e/<port>.db` with that file's `-wal`/`-shm` removed first, and `/healthz` polled
+before the first test, so a run occupies `$PORT … $PORT + workers − 1`. There are 3 workers in CI and 2 locally; CI
+retries a failing test once and keeps traces. CI pins `PORT=4700` (the homelab runners share one network namespace and
+default to `4173+index`). With `E2E_APP_DIR` set (CI: the unpacked tarball) the fixture serves that dir's build
+instead. The server runs behind a proxy: without `PROTOCOL_HEADER` (or `ORIGIN`) Kit's CSRF check rejects form posts
+and DELETEs over plain http; e2e sends `x-forwarded-proto: http` for that reason. The fixture's `goto` and `reload`
+wait for `html[data-hydrated]` (set by the root layout) before a test interacts. E2E never uses `waitForTimeout`,
+`networkidle`, a `setTimeout` sleep, `Date.now` or `performance.now` (`scripts/e2e-config.test.ts` guards it): wait on
+a condition, check that nothing happens with `stays` (`e2e/helpers.ts`), which watches a window, and in a fake-clock
+test advance `page.clock`, then poll. Tests that don't exercise motion call `calm(page)` (reduced motion) so
+transitions can't make them flaky.
+Unit tests live next to the code as `src/**/*.test.ts` (plus `scripts/*.test.ts`); e2e in `e2e/`.
+`src/**/*.component.test.ts` run in the Vitest `component` project (vitest-browser-svelte in Chromium, `$app/*` mocked
+in `src/lib/testing/component.ts`), also part of `proof`. Behaviour that lives in one screen or component is tested
+there; e2e keeps journeys, reloads and persistence, and the seams between pages.
+E2E tiers by title tag: `@smoke` marks the critical journeys and the tarball runtime test, `@nightly` the long
+matrices (a test never carries both). Local `proof:full` runs all of them; the gate (`gate.yml`) passes
+`--grep-invert @nightly`; `nightly.yml` (cron 03:47 and `workflow_dispatch`, runner `homelab-check`) runs all.
+Coverage is evidence, not a gate: `npm run coverage -- <vitest file filters>` writes `coverage/coverage-final.json`;
+`npm run coverage:e2e -- <e2e files>` runs them on a sourcemapped measurement build (never `build/`) and writes
+`coverage-e2e/coverage-final.json`; `node scripts/coverage-diff.mjs <e2e.json> <unit.json>` lists every `src/` line the
+first covers and the second does not. `coverage:e2e` runs under the caller's `PORT` like `proof:full`.
+The check name, the ruleset and the release steps are in `docs/release.md`.
 
 ## Tickets
 
@@ -44,7 +64,7 @@ Tickets for this repo follow the contract in [Rue-Asha/.github](https://github.c
 
 ## Learnings
 - **e2e on the shared DB** → exact-text locators (`getByText(x, { exact: true })`) and `emptyServer` from `e2e/helpers.ts` for empty-data scenarios; content-API writes (DELETE, import) against it need `headers: { origin: server.origin }` or Kit CSRF returns 403, and that belongs in `e2e/helpers.ts`, not per test file; compare only your own row, never whole lists (phone and desktop write the same DB in parallel), and UI tests that write saved players use `emptyServer` while shared-DB API writes use per-project names; when card order depends on a data request (GET /api/feud/played), wait for that response in a helper (`toPrep()`) before asserting. (weil: hasText substring 'Mittag' matched 'Tag'; U2 and U3 each solved the 403 locally; layout sync links any guest whose name is saved, so a whole-list compare was flaky; feud card order raced the played response) [2026-10-06 · player-database] [2026-10-07 · feud-host-flow]
-- **e2e screenshots or geometry** → wait for animations and compare rounded boxes: `shot()` waits for `.rise`/WAAPI, geometry checks must wait for finite animations too, and after a count-up wait for the final number (`counted()` in look.test.ts) since countUp is not WAAPI. Measure related boxes (e.g. two buttons) in a single `evaluate`, not separate `boundingBox()` calls, after finite animations end. Expect an AbortError from `settle()` in look.test.ts when a dialog opens over a hovered button (desktop), and wait for Stage's `.rise` to start before shooting. Commit a CSS transition's start value with a forced layout before the first step, and `finish()` running transitions before `settled()` in walks with long seat times. (weil: a hand glided from the nominee's centre; U19/U3/U4 hit the settle abort; a feud fault row dropped ~12px when a late animation ended between two boundingBox() calls; blank shots, 799.99px iframe, a column check 2px off mid-.rise, 3 of 4 score shots mid-count; phone feud-faceoff-double was still mid-.rise with varying brightness, so the wait doesn't fully cover that screen) [2026-10-05 · party-games-rebuild, family-feud, add-three-games] [2026-10-07 · feud-host-flow] [2026-10-16 · blood-on-the-clocktower]
+- **e2e geometry** → e2e takes no screenshots (`look.test.ts` is gone and no test calls `shot()`); geometry checks wait for finite animations and compare rounded boxes, and after a count-up wait for the final number (`counted()` in `e2e/walks/wavelength.ts`) since countUp is not WAAPI. Measure related boxes (e.g. two buttons) in a single `evaluate`, not separate `boundingBox()` calls, after finite animations end. Commit a CSS transition's start value with a forced layout before the first step, and `finish()` running transitions before `settled()` in walks with long seat times. (weil: a hand glided from the nominee's centre; a feud fault row dropped ~12px when a late animation ended between two boundingBox() calls; a column check was 2px off mid-.rise) [2026-10-05 · party-games-rebuild, family-feud, add-three-games] [2026-10-07 · feud-host-flow] [2026-10-16 · blood-on-the-clocktower] [2026-12-10 · ci-test-overhaul]
 - **Form grid columns** → `minmax(0,1fr)`. (weil: input intrinsic width widened the phone page to 462px) [2026-10-05 · party-games-rebuild]
 - **Props named `state` in .svelte** → destructure as `state: game`. (weil: collides with the $state rune, svelte-check store_rune_conflict) [2026-10-05 · party-games-rebuild]
 - **`proof:full` in a worktree** → make sure the unit port is free first, and every playwright command, scoped runs included, carries the unit's PORT; scoped runs (`npx playwright test <file>`) need `npm run build` first since playwright serves the existing build/. (weil: a leftover preview server held it; a run without PORT hung on the taken default; a stale build gave misleading failures) [2026-10-05 · party-games-rebuild] [2026-10-07 · revise-demos-most-likely] [2026-10-16 · blood-on-the-clocktower]
