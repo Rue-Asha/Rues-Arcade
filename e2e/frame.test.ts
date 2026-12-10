@@ -207,6 +207,10 @@ test('Scenario: Primary action dispatches during a transition', async ({ page })
 	await settled(page);
 	await live(page).getByRole('button', { name: '2', exact: true }).click();
 	await expect(page.locator('[data-leaving]')).toHaveCount(1);
+	// hold the outgoing screen mid-way, a slow runner would otherwise finish its 200 ms before the tap lands
+	await page.evaluate(() => {
+		for (const a of document.querySelector('[data-leaving]')!.getAnimations()) a.pause();
+	});
 	const next = live(page).getByRole('button', { name: 'Nächstes Team', exact: true });
 	await next.waitFor();
 	const box = (await next.boundingBox())!;

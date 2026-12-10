@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { DatabaseSync } from 'node:sqlite';
 import { expect, test } from './fixtures.ts';
 import { demo as duckDemo } from '../src/lib/games/duck/demo.ts';
 import { calm, decoAudit, emptyServer, live, seedRoster } from './helpers.ts';
@@ -290,15 +291,15 @@ test('Scenario: Duck demo by tapping highlighted controls', async ({ page }, inf
 	test.setTimeout(90_000);
 	const server = await emptyServer(info, 'duck-demo');
 	try {
-		// a fresh database holds the 750 seeded words, the demo must not need any of them; one DELETE per word,
-		// sent in batches so the setup stays short; Kit's CSRF check wants the Origin on a DELETE to another host
+		// a fresh database holds the 750 seeded words, the demo must not need any of them; one statement on the
+		// server's file instead of 750 DELETEs, which a slow runner answered with resets and a readonly database
 		const api = `${server.origin}/api/content/duck_words`;
-		const ids: number[] = (await (await page.request.get(api)).json()).map((w: { id: number }) => w.id);
-		for (let i = 0; i < ids.length; i += 50) {
-			const done = await Promise.all(
-				ids.slice(i, i + 50).map((id) => page.request.delete(`${api}/${id}`, { headers: { origin: server.origin } }))
-			);
-			expect(done.every((r) => r.ok())).toBe(true);
+		expect((await (await page.request.get(api)).json()).length).toBeGreaterThan(0);
+		const db = new DatabaseSync(server.db, { timeout: 10_000 });
+		try {
+			db.exec('DELETE FROM duck_words');
+		} finally {
+			db.close();
 		}
 		expect(await (await page.request.get(api)).json()).toEqual([]);
 		await page.goto(`${server.origin}/spiele/duck`);
