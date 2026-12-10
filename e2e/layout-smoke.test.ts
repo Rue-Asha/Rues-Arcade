@@ -102,8 +102,8 @@ test('Scenario: Core pages load nothing from other origins @both', async ({ page
 });
 
 test('Scenario: Core pages have no serious accessibility violations @both', async ({ page }) => {
-	// an axe scan per core page is more than one test's budget once three CI workers share the runner
-	test.slow();
+	// an axe scan per core page took 100 s on the shared CI runner, over the 90 s test.slow() gives
+	test.setTimeout(240_000);
 	await tour(page, async (name) => {
 		const { violations, passes } = await new AxeBuilder({ page })
 			.withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])

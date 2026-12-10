@@ -152,13 +152,15 @@ test('Scenario: Reload mid-game shows no outgoing screen', async ({ page }) => {
 	// samples every frame from the document's start
 	await page.addInitScript(() => {
 		const seen = ((window as any).__stages = { most: 0, leaving: 0, frames: 0 });
+		// the native function: settled() counts the page's own frame callbacks and must not wait on this sampler
+		const raf = window.requestAnimationFrame.bind(window);
 		const look = () => {
 			seen.frames++;
 			seen.most = Math.max(seen.most, document.querySelectorAll('[data-stage]').length);
 			seen.leaving = Math.max(seen.leaving, document.querySelectorAll('[data-leaving]').length);
-			requestAnimationFrame(look);
+			raf(look);
 		};
-		requestAnimationFrame(look);
+		raf(look);
 	});
 	await page.goto('/spiele/most-likely/spielen');
 	await page.getByRole('button', { name: 'Alle haben gezeigt', exact: true }).click();
