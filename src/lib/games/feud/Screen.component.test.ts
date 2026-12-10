@@ -263,9 +263,11 @@ describe('Feud screen: motion', () => {
 		await pick(2).click();
 		await expect.poll(() => flipping()).toBeGreaterThan(0);
 		live(button('Fehler'));
-		await button('Fehler').click({ timeout: 100, force: true });
+		await button('Fehler').click();
+		expect(pods(1).element()).toBeTruthy();
 		live(pick(3));
-		await pick(3).click({ timeout: 100, force: true });
+		await pick(3).click();
+		expect(tile(2).element().getAttribute('data-state')).toBe('revealed');
 
 		await expect.element(pods(1)).toBeVisible();
 		await expect.element(tile(2)).toHaveAttribute('data-state', 'revealed');
