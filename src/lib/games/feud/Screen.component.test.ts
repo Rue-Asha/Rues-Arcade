@@ -253,7 +253,8 @@ describe('Feud screen: motion', () => {
 	it('A strike and a second tile are accepted while a tile flips', async () => {
 		vi.restoreAllMocks();
 		show(onBoard(start()));
-		const flipping = () => tile(1).element().getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length;
+		const flips = () => tile(1).element().getAnimations({ subtree: true }).filter((a) => a.playState !== 'finished');
+		const flipping = () => flips().length;
 
 		const live = (l: ReturnType<typeof button>) => {
 			expect(flipping()).toBeGreaterThan(0);
@@ -262,6 +263,8 @@ describe('Feud screen: motion', () => {
 
 		await pick(2).click();
 		await expect.poll(() => flipping()).toBeGreaterThan(0);
+		// hold the flip mid-way so a slow runner cannot finish it before the next actions
+		for (const a of flips()) a.pause();
 		live(button('Fehler'));
 		await button('Fehler').click();
 		expect(pods(1).element()).toBeTruthy();
