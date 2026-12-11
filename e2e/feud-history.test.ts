@@ -1,4 +1,5 @@
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import type { APIRequestContext, Page } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
 import { board } from '../src/lib/content/survey.ts';
 import type { Survey } from '../src/lib/content/types.ts';
 import { chooseSurveys, emptyServer, live, openFaceoff, seedPlayers, seedSavedRoster, surveyByQuestion } from './helpers.ts';
@@ -8,6 +9,9 @@ const CREW = ['Alex', 'Bo', 'Cleo', 'Dani'];
 const PARTY = 'Nenne etwas, das auf Partys immer ausgeht';
 // Getränke + Eiswürfel = 76 in round 1 and Affe 38 doubled in the last round tie the game
 const HAIRY = 'Nenne etwas, das richtig, richtig haarig ist';
+
+// a full game through several rounds takes 25-30 s on the CI runner, which is the whole default budget
+const TIMEOUT = 90_000;
 
 type Server = Awaited<ReturnType<typeof emptyServer>>;
 
@@ -53,6 +57,7 @@ const played = async (request: APIRequestContext, server: Server): Promise<Playe
 const players = (list: Played, id: number) => list.find((p) => p.surveyId === id)?.playerIds.sort((a, b) => a - b);
 
 test('Scenario: Feud closed rounds are recorded', async ({ page, request }, info) => {
+	test.setTimeout(TIMEOUT);
 	const server = await emptyServer(info, 'history-closed');
 	try {
 		const { crew, surveys } = await begin(page, request, server, [PARTY, GHOST]);
@@ -74,6 +79,7 @@ test('Scenario: Feud closed rounds are recorded', async ({ page, request }, info
 });
 
 test('Scenario: Feud early end records only closed rounds', async ({ page, request }, info) => {
+	test.setTimeout(TIMEOUT);
 	const server = await emptyServer(info, 'history-early');
 	try {
 		const { crew, surveys } = await begin(page, request, server, [PARTY, GHOST]);
@@ -95,6 +101,7 @@ test('Scenario: Feud early end records only closed rounds', async ({ page, reque
 });
 
 test('Scenario: Feud tiebreak survey is recorded', async ({ page, request }, info) => {
+	test.setTimeout(TIMEOUT);
 	const server = await emptyServer(info, 'history-tiebreak');
 	try {
 		const { crew, surveys } = await begin(page, request, server, [PARTY, HAIRY]);

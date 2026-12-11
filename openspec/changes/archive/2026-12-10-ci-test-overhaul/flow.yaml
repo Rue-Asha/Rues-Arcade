@@ -1,0 +1,15 @@
+track: feature
+triage: 'feature — rollout of the Creative-Archive ci-test-overhaul pilot (PR #17)
+  to this repo, one of four parallel repo changes with the same scope.md. Appetite:
+  1–2 weeks total.'
+base: main
+gate0: 2026-12-09
+gate1: '2026-12-09'
+gate2: '2026-12-10'
+learnings:
+- Parallel planners across repos share the session scratchpad; brief each with its
+  own scratch subdir (a Notes planner map script got overwritten).
+- graphify query writes graphify-out/cache (last_query_stamp / untracked cache); planners
+  and explorers must restore or leave it for the last unit's graphify update, never
+  commit it.
+- 'Briefs for builders that run proof:full in the background: a log.exit file can be stale after a TaskStop, so read the N passed line and let the runner script delete the old exit file first. (weil: Arcade U5 TaskStop left an exit file with 1 that looked like a finished red run)'

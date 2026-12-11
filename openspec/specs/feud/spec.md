@@ -51,45 +51,37 @@ don't fit, without horizontal page scroll. While the database holds fewer than r
 disabled with a message stating both numbers and a link to `/spiele/family-feud/inhalte`. "Weiter" hands the device
 to the host and opens the host prep.
 
+**Reason**: Scenarios dropped from this requirement: "Feud rounds picker in one row on desktop" (geometry only (S10)); "Feud rounds picker wraps on a phone" (geometry only (S10)).
+
 #### Scenario: Feud teams dealt from the roster
-- **WHEN** the Family Feud lobby is opened with 6 saved players
+- **WHEN** the Family Feud setup is shown with 6 saved players
 - **THEN** two teams of 3 named "Team A" and "Team B" are shown, the rounds offer 1–8 with 3 selected, and "Weiter" is enabled
-- **proof:** e2e
-
-#### Scenario: Feud rounds picker in one row on desktop
-- **WHEN** the Family Feud lobby is opened at 1280px
-- **THEN** the 8 round options share one row (same top edge), ordered 1 to 8 from left to right
-- **proof:** e2e
-
-#### Scenario: Feud rounds picker wraps on a phone
-- **WHEN** the Family Feud lobby is opened at 390px
-- **THEN** the round options fill rows left to right in ascending order, more than one option per row and at most two rows, and the page does not scroll horizontally
-- **proof:** e2e
+- **proof:** component
 
 #### Scenario: Feud tap moves a player and Mischen keeps all players
 - **WHEN** with 6 players a player of Team A is tapped, then "Mischen" is tapped
 - **THEN** after the tap that player is in Team B (4 vs 2); after Mischen both teams together hold the same 6 players, each team at least 2
-- **proof:** e2e
+- **proof:** component
 
 #### Scenario: Feud team below two blocks Weiter
 - **WHEN** with 4 players one player is moved so a team has 1 player
 - **THEN** "Weiter" is disabled and "Jedes Team braucht mind. 2 Spieler." is shown
-- **proof:** e2e
+- **proof:** component
 
 #### Scenario: Feud empty team name falls back
 - **WHEN** the name of Team B is cleared and "Weiter" is tapped
 - **THEN** the host prep names the teams "Team A" and "Team B"
-- **proof:** e2e
+- **proof:** component
 
 #### Scenario: Feud identical team names rejected
 - **WHEN** both teams are named "Füchse" and "füchse "
 - **THEN** "Weiter" is disabled and "Die Teams brauchen verschiedene Namen." is shown
-- **proof:** e2e
+- **proof:** component
 
 #### Scenario: Feud too few surveys block start
-- **WHEN** on a database reduced to 3 surveys, the setup is opened with 3 rounds, then 2 rounds are chosen
+- **WHEN** with 3 surveys on offer, the setup is shown with 3 rounds, then 2 rounds are chosen
 - **THEN** with 3 rounds "Weiter" is disabled, the message reads "Für 3 Runden braucht ihr mind. 4 Umfragen, es gibt 3." and a link leads to `/spiele/family-feud/inhalte`; with 2 rounds "Weiter" is enabled
-- **proof:** e2e
+- **proof:** component
 
 ### Requirement: Family Feud host prep
 The host prep SHALL show every survey in the database as a card in a grid: 1 column at 390px, at least 2 columns at
@@ -104,6 +96,8 @@ order, and remove a pick; each filled slot SHALL show its survey as a card with 
 points. Picking or unpicking SHALL NOT move any other card of the grid to another row or column. "Start" SHALL be
 enabled only when all N slots are filled and SHALL start the game with the picked surveys as rounds and a tiebreak
 survey drawn like "Zufällig auffüllen" from the surveys not picked.
+
+**Reason**: Scenarios dropped from this requirement: "Feud prep card wraps a long question" (geometry only (S10)); "Feud prep grid by width" (geometry only (S10)); "Feud picking keeps the grid in place" (geometry only (S10)).
 
 #### Scenario: Feud prep shows who knows a survey
 - **WHEN** survey X's played-with list holds 2 of the game's 4 players and 1 other saved player, survey Y's list is empty, and the host prep is opened
@@ -128,37 +122,22 @@ survey drawn like "Zufällig auffüllen" from the surveys not picked.
 #### Scenario: Feud prep card shows all answers
 - **WHEN** the host prep is opened and the card of the seeded survey with 8 answers is looked at without tapping anything
 - **THEN** the card shows its question and all 8 answers with their points, ordered by points descending
-- **proof:** e2e
-
-#### Scenario: Feud prep card wraps a long question
-- **WHEN** a survey with a question of 150 characters is shown in the prep at 390px
-- **THEN** the question wraps inside its card, the card is no wider than the grid and the page does not scroll horizontally
-- **proof:** e2e
+- **proof:** component
 
 #### Scenario: Feud picked slot shows the survey
 - **WHEN** the host picks a survey
 - **THEN** its slot shows the survey's question and all its answers with points
-- **proof:** e2e
+- **proof:** component
 
 #### Scenario: Feud played-with section collapses per card
 - **WHEN** the host expands "Gespielt mit" on one card, then reloads the prep
 - **THEN** before the reload only that card shows its played-with list and the other cards stay collapsed with their badges visible; after the reload every card is collapsed
-- **proof:** e2e
+- **proof:** component
 
 #### Scenario: Feud played-with section with nobody on the list
 - **WHEN** the host expands "Gespielt mit" on a survey whose played-with list is empty
 - **THEN** the section shows "Noch niemand." and an add control for every saved player
-- **proof:** e2e
-
-#### Scenario: Feud prep grid by width
-- **WHEN** the host prep is opened at 390px and at 1280px
-- **THEN** at 390px the cards lie in 1 column; at 1280px they lie in at least 2 columns and the grid spans the content width
-- **proof:** e2e
-
-#### Scenario: Feud picking keeps the grid in place
-- **WHEN** the host picks a card of the grid, then removes that pick
-- **THEN** after each step every other card of the page keeps its row and column in the grid
-- **proof:** e2e
+- **proof:** component
 
 #### Scenario: Feud prep removes a pick
 - **WHEN** the host picks a survey and then removes it
@@ -253,20 +232,17 @@ During play a subtle corner control SHALL show the full survey (question, all an
 (HoldToView) and hide it on release. Holding it SHALL neither block nor skip a running tile animation; under
 reduced motion it SHALL show and hide instantly.
 
+**Reason**: Scenarios dropped from this requirement: "Feud peek instant under reduced motion" (reduced-motion-instant (S10)).
+
 #### Scenario: Feud peek shows the survey while held
 - **WHEN** on the board with hidden tiles the host holds the corner control, then releases it
 - **THEN** while held the question and every answer with its points are shown; after release they are hidden again
-- **proof:** e2e
+- **proof:** component
 
 #### Scenario: Feud peek does not block a tile flip
-- **WHEN** a tile is revealed and the corner control is held while its flip runs
-- **THEN** the flip animation finishes and the tile shows its answer and points
-- **proof:** e2e
-
-#### Scenario: Feud peek instant under reduced motion
-- **WHEN** `prefers-reduced-motion: reduce` is set and the corner control is held and released
-- **THEN** the survey shows and hides with no running animation
-- **proof:** e2e
+- **WHEN** the corner control is held and a tile is tapped meanwhile
+- **THEN** the tile shows its answer and points
+- **proof:** component
 
 ### Requirement: Family Feud face-off
 Each round SHALL open with a face-off. The app SHALL name one player per team, advancing each team's own rotation
@@ -327,12 +303,12 @@ plays the board.
 #### Scenario: Feud face-off screen names both players
 - **WHEN** a Family Feud round starts, "Frage aufdecken" is tapped and Team A is chosen
 - **THEN** the screen shows the question, names one player of each team, shows the hidden tiles with their rank numbers and offers "Nicht auf der Tafel"
-- **proof:** e2e
+- **proof:** component
 
 #### Scenario: Feud team choice shows both teams
 - **WHEN** the question is uncovered and the host taps the Team B button
-- **THEN** before the tap two buttons show "Team A" and "Team B" with the backgrounds of their team colours; after it Team B's named player is marked "ist dran" and the tiles and "Nicht auf der Tafel" are enabled
-- **proof:** e2e
+- **THEN** before the tap two buttons show "Team A" and "Team B"; after it Team B's named player is marked "ist dran" and the tiles and "Nicht auf der Tafel" are enabled
+- **proof:** component
 
 ### Requirement: Family Feud board
 On the board the playing team SHALL answer together; the host SHALL tap a hidden tile to reveal it or give a
@@ -347,7 +323,7 @@ answers, face-off answers included. When every tile is revealed, the playing tea
 #### Scenario: Feud strikes fill the pods
 - **WHEN** the host gives 2 strikes on the board
 - **THEN** the state counts 2 strikes and the screen shows 2 of 3 strike pods filled
-- **proof:** e2e
+- **proof:** component
 
 #### Scenario: Feud cleared board banks the pot
 - **WHEN** the playing team reveals the last hidden tile
@@ -392,12 +368,12 @@ round is the last.
 #### Scenario: Feud double round marked before it starts
 - **WHEN** a 2-round game shows round 1's face-off and then round 2's face-off
 - **THEN** "Doppelte Punkte" is not shown in round 1 and is shown in round 2
-- **proof:** e2e
+- **proof:** component
 
 #### Scenario: Feud result shows the remaining answers muted
 - **WHEN** a round ends with 2 tiles still hidden
 - **THEN** both tiles show their answers marked muted and without points, the team's score reaches its new total, and "Nächste Runde" is offered
-- **proof:** e2e
+- **proof:** component
 
 ### Requirement: Family Feud end and sudden death
 After the last round the team with the higher score SHALL win, shown on the winner screen. On a tie a
@@ -433,6 +409,8 @@ face-off and the steal SHALL be danger (red) buttons, each with its "Rückgängi
 than it, always rendered (shown disabled when nothing can be undone) so the row doesn't shift; at 390px the action
 and its undo SHALL fit one row.
 
+**Reason**: Scenarios dropped from this requirement: "Feud fault and undo read as what they are" (colours and box geometry only (S10)); "Feud disabled undo keeps its place" (box geometry only (S10)); "Feud fault row fits a phone" (geometry only (S10)).
+
 #### Scenario: Feud undo steps back through the round
 - **WHEN** after a face-off, "Spielen", a reveal and a strike the host undoes four times
 - **THEN** each undo restores the state before the matching action, the last one the face-off before "Spielen"
@@ -461,27 +439,12 @@ and its undo SHALL fit one row.
 #### Scenario: Feud undo fixes a mistap
 - **WHEN** on the board the host reveals the wrong tile and taps "Rückgängig"
 - **THEN** that tile is hidden again and the pot is back to its earlier value
-- **proof:** e2e
+- **proof:** component
 
 #### Scenario: Feud undo disabled with nothing to undo
 - **WHEN** a round starts with the question still covered
 - **THEN** "Rückgängig" is disabled; after "Frage aufdecken" it is enabled
-- **proof:** e2e
-
-#### Scenario: Feud fault and undo read as what they are
-- **WHEN** the face-off, the board and the steal are shown
-- **THEN** "Nicht auf der Tafel" (face-off, steal) and "Fehler" (board) have the `--imposter` background; directly to the right of each, on the same row, a button named "Rückgängig" with no visible text, an SVG icon and the `--duck` background is as high as the action, as wide as it is high, and narrower than the action
-- **proof:** e2e
-
-#### Scenario: Feud disabled undo keeps its place
-- **WHEN** a round starts with nothing to undo, then the question is uncovered and Team A is chosen
-- **THEN** before, the square "Rückgängig" next to "Nicht auf der Tafel" is shown and disabled; after, it is enabled; the undo box and the action box keep their x, width and height, and the undo keeps its offset to the action (the whole row moves down the page when the buzzer group above it unmounts, so absolute y is not comparable)
-- **proof:** e2e
-
-#### Scenario: Feud fault row fits a phone
-- **WHEN** the board is shown at 390px
-- **THEN** "Fehler" and its "Rückgängig" share one row inside the viewport and the page does not scroll horizontally
-- **proof:** e2e
+- **proof:** component
 
 ### Requirement: Family Feud engine and session
 Family Feud SHALL be a pure reducer with its RNG in the state (game-engine) that takes its round and tiebreak
@@ -600,45 +563,17 @@ input, instant under reduced motion. Sounds SHALL use `play()`: reveal on a reve
 miss, correct when a team banks the pot, win on the winner screen. Copy SHALL be neutral German with no "!" and no
 emoji.
 
-#### Scenario: Feud board fits a phone
-- **WHEN** a survey with 8 answers is on the board at 390px
-- **THEN** the page does not scroll horizontally and all 8 tiles lie within the viewport width
-- **proof:** e2e
+**Reason**: Scenarios dropped from this requirement: "Feud handoff in team colour" (band colour, no-fixed-overlay and rail checks are CSS and geometry (S10); the steal Handoff naming the stealing team is asserted in the Feud component test); "Feud board fits a phone" (geometry only (S10)); "Feud motion uses transform and opacity only" (motion (S10)); "Feud motion never blocks input" (motion (S10); the running-flip input check is now the component test "A strike and a second tile are accepted while a tile flips"); "Feud reduced motion is instant" (reduced-motion-instant (S10)); "Feud screens meet the look rules" (look walk cut (S10)).
 
 #### Scenario: Feud versus header shows both teams
 - **WHEN** a Family Feud round is on the board
 - **THEN** the rail shows both team names with their scores
-- **proof:** e2e
-
-#### Scenario: Feud handoff in team colour
-- **WHEN** a face-off is won and later a third strike is given
-- **THEN** each shows the shared Handoff inside the stage card naming the team that acts next on a band in that team's colour, no fixed overlay exists, and at 1280px the rail stays visible beside it
-- **proof:** e2e
-
-#### Scenario: Feud motion uses transform and opacity only
-- **WHEN** a tile is revealed, a strike is given and a round result is shown, with motion allowed
-- **THEN** every animation that runs animates only transform or opacity
-- **proof:** e2e
-
-#### Scenario: Feud motion never blocks input
-- **WHEN** a strike is tapped while a tile flip is running
-- **THEN** the strike is counted immediately
-- **proof:** e2e
-
-#### Scenario: Feud reduced motion is instant
-- **WHEN** `prefers-reduced-motion: reduce` is set and the question is uncovered, a tile is revealed, a strike given, the choice Handoff, a result and the winner shown
-- **THEN** no finite animation is running after each step, the score and `+N` show their final value, and no winner pieces exist
-- **proof:** e2e
+- **proof:** component
 
 #### Scenario: Feud copy reads neutral
 - **WHEN** a full Family Feud game is played and every visible text is collected
 - **THEN** none contains "!" or an emoji
 - **proof:** e2e
-
-#### Scenario: Feud screens meet the look rules
-- **WHEN** the look walk renders the Family Feud start, lobby, prep, face-off, handoff, board, steal, result and winner screens
-- **THEN** text contrast is at least 4.5:1, touch targets are at least 44px and no screen scrolls horizontally at 390px
-- **proof:** e2e ("Scenario: Text contrast meets 4.5:1", "Scenario: Touch targets are at least 44px", "Scenario: No horizontal scroll on phone")
 
 #### Scenario: Feud cues sound right
 - **WHEN** Rue plays a Family Feud round with sound on
@@ -646,9 +581,9 @@ emoji.
 - **proof:** manual (audio judgement on a real device at Gate 2)
 
 #### Scenario: Feud screens approved on screenshots
-- **WHEN** Rue reviews the look-walk screenshots of every Family Feud screen at 390px and 1280px
+- **WHEN** Rue reviews the verifier's screenshots of every Family Feud screen at 390px and 1280px
 - **THEN** Rue approves the board, motion stills, art and desktop use of width as consistent with the other games, and the copy as neutral
-- **proof:** manual (visual and tone judgement at Gate 2)
+- **proof:** manual (visual and tone judgement at Gate 2, on the verifier's screenshots)
 
 ### Requirement: Family Feud prep pages
 The survey grid in the host prep SHALL be paged: 6 cards per page below 1024px viewport width, 12 from 1024px. While
@@ -696,17 +631,17 @@ host. The next round SHALL start covered again.
 #### Scenario: Feud question covered at round start
 - **WHEN** a Family Feud round starts
 - **THEN** the question text is not shown, "Frage aufdecken" is shown, and the tiles, "Nicht auf der Tafel" and both team buttons are disabled
-- **proof:** e2e
+- **proof:** component
 
 #### Scenario: Feud reveal shows the question
 - **WHEN** "Frage aufdecken" is tapped, a team is chosen and an answer is given
 - **THEN** after the tap the question is shown and "Frage aufdecken" is gone, the team buttons are enabled, and the question stays shown after the team choice and the answer
-- **proof:** e2e
+- **proof:** component
 
 #### Scenario: Feud peek works before the reveal
 - **WHEN** the question is still covered and the host holds the corner control
 - **THEN** while held the question and every answer with its points are shown; after release they are hidden and the question is still covered
-- **proof:** e2e
+- **proof:** component
 
 #### Scenario: Feud next round starts covered
 - **WHEN** a round is closed with "Nächste Runde", and a last round closed in a tie starts sudden death

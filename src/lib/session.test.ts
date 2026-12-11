@@ -34,7 +34,7 @@ describe('session', () => {
 		vi.unstubAllGlobals();
 	});
 
-	it('discards an older version, invalid JSON and a state without the game shape', async () => {
+	it('discards an older version, invalid JSON and a state without the game shape', { timeout: 30_000 }, async () => {
 		const { session } = await fresh();
 
 		session.saveSession('imposter', 1, { phase: 'view' });

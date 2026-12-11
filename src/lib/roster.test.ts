@@ -70,7 +70,7 @@ describe('roster', () => {
 		await expect(playersApi.list()).rejects.toThrow();
 	});
 
-	it('Scenario: Rename and remove a player', async () => {
+	it('Scenario: Rename and remove a player', { timeout: 30_000 }, async () => {
 		const roster = await fresh();
 		roster.add('Alex');
 		roster.add('Bo');

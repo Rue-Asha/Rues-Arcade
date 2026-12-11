@@ -1,10 +1,9 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
 import { playerCall } from './helpers.ts';
 
-test('Scenario: Players API round trip on the server', async ({ request }, info) => {
-	test.skip(info.project.name !== 'desktop', 'server only');
-	const origin = String(info.project.use.baseURL ?? `http://localhost:${process.env.PORT ?? 4173}`);
-	const name = `Probe ${info.project.name}`;
+test('Scenario: Players API round trip on the server @smoke', async ({ request, server }) => {
+	const { origin } = server;
+	const name = 'Probe';
 	const renamed = `${name} neu`;
 
 	const created = await playerCall(request, origin, 'POST', '', name);
@@ -24,10 +23,9 @@ test('Scenario: Players API round trip on the server', async ({ request }, info)
 	expect(await (await request.get(`${origin}/api/players`)).json()).not.toContainEqual({ id, name: renamed });
 });
 
-test('Scenario: Request without a usable name rejected', async ({ request }, info) => {
-	test.skip(info.project.name !== 'desktop', 'server only');
-	const origin = String(info.project.use.baseURL ?? `http://localhost:${process.env.PORT ?? 4173}`);
-	const name = `Body ${info.project.name}`;
+test('Scenario: Request without a usable name rejected', async ({ request, server }) => {
+	const { origin } = server;
+	const name = 'Body';
 	const created = await playerCall(request, origin, 'POST', '', name);
 	const { id } = await created.json();
 

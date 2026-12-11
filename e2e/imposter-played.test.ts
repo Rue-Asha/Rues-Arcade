@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
 import { demo } from '../src/lib/games/imposter/demo.ts';
 import { emptyServer, imposterPlayed, seedPairs, seedPlayers, seedSavedRoster } from './helpers.ts';
 

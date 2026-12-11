@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { device, expect, hydrating, test } from './fixtures.ts';
 import { live, seedRoster, seedSavedRoster } from './helpers.ts';
 
 // Blood on the Clocktower stores nothing in the database: roster and count live in localStorage, so phone and
@@ -18,15 +19,14 @@ async function openStart(page: Page, roster: string[], stored?: number) {
 	await expect(count(page)).toBeVisible();
 }
 
-test('Scenario: Count defaults to the roster size, clamped', async ({ browser }, info) => {
-	const { viewport, isMobile, hasTouch, baseURL, extraHTTPHeaders } = info.project.use;
+test('Scenario: Count defaults to the roster size, clamped', async ({ browser, baseURL }, info) => {
 	for (const [size, shown] of [
 		[9, '9'],
 		[3, '5'],
 		[20, '15']
 	] as const) {
-		const context = await browser.newContext({ viewport, isMobile, hasTouch, baseURL, extraHTTPHeaders });
-		const page = await context.newPage();
+		const context = await browser.newContext({ ...device(info), baseURL });
+		const page = hydrating(await context.newPage());
 		await seedRoster(page, crew(size));
 		await page.goto('/spiele/clocktower');
 		await expect(count(page), `${size}`).toHaveText(shown);
@@ -50,11 +50,6 @@ test('Scenario: Count stays within 5 to 15', async ({ page }) => {
 	await expect(step(page, 'Mehr')).toBeDisabled();
 	await expect(step(page, 'Weniger')).toBeEnabled();
 	await expect(page.evaluate(() => localStorage.getItem('arcade:count:clocktower'))).resolves.toBe('15');
-
-	for (const name of ['Weniger', 'Mehr'] as const) {
-		const box = (await step(page, name).boundingBox())!;
-		expect(Math.min(box.width, box.height), name).toBeGreaterThanOrEqual(44);
-	}
 });
 
 test('Scenario: Chosen count persists', async ({ page }) => {

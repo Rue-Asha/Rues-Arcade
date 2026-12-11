@@ -52,8 +52,6 @@ export function writeHeaders(origin: string): { origin: string } {
 	return { origin };
 }
 
-const sharedOrigin = () => `http://localhost:${process.env.PORT ?? 4173}`;
-
 // saved players first, as player-<id> entries, then guests with guest ids; no test relies on name linking
 export async function seedSavedRoster(page: Page, saved: SavedPlayer[], guests: string[] = []) {
 	const players = [
@@ -66,9 +64,9 @@ export async function seedSavedRoster(page: Page, saved: SavedPlayer[], guests: 
 export async function surveyByQuestion(
 	request: APIRequestContext,
 	question: string,
-	origin?: string
+	origin: string
 ): Promise<Survey> {
-	const res = await request.get(`${origin ?? ''}/api/content/feud_surveys`);
+	const res = await request.get(`${origin}/api/content/feud_surveys`);
 	expect(res.ok()).toBe(true);
 	const found = ((await res.json()) as Survey[]).find((s) => s.question === question);
 	expect(found, question).toBeDefined();
@@ -100,12 +98,12 @@ export async function openFaceoff(page: Page, team = 'Team A') {
 	await expect(page.getByRole('group', { name: 'Buzzer', exact: true })).toHaveCount(0);
 }
 
-export async function deleteSurvey(request: APIRequestContext, id: number, origin = sharedOrigin()) {
+export async function deleteSurvey(request: APIRequestContext, id: number, origin: string) {
 	const res = await request.delete(`${origin}/api/content/feud_surveys/${id}`, { headers: writeHeaders(origin) });
 	expect(res.status()).toBe(204);
 }
 
-export async function seedPlayed(request: APIRequestContext, surveyId: number, playerIds: number[], origin = sharedOrigin()) {
+export async function seedPlayed(request: APIRequestContext, surveyId: number, playerIds: number[], origin: string) {
 	const res = await request.post(`${origin}/api/feud/played`, { headers: writeHeaders(origin), data: { surveyId, playerIds } });
 	expect(res.status()).toBe(204);
 }
@@ -133,6 +131,30 @@ export async function imposterPlayed(request: APIRequestContext, origin: string)
 	const res = await request.get(`${origin}/api/imposter/played`);
 	expect(res.ok()).toBe(true);
 	return res.json();
+}
+
+export const calm = (page: Page): Promise<void> => page.emulateMedia({ reducedMotion: 'reduce' });
+
+// A check that something does not happen: `read()` must give `expected` on every look across `windowMs` (looks
+// 50 ms apart), and the first look that differs fails the check.
+export async function stays<T>(read: () => T | Promise<T>, expected: T, message?: string, windowMs = 800): Promise<void> {
+	const window = Math.ceil(windowMs / 50) + 1;
+	let looks = 0;
+	let broken: unknown;
+	await expect
+		.poll(
+			async () => {
+				try {
+					expect<unknown>(await read(), message).toEqual(expected);
+				} catch (error) {
+					broken ??= error;
+				}
+				return broken || ++looks >= window ? 'done' : 'watching';
+			},
+			{ intervals: [50], timeout: windowMs + 10_000 }
+		)
+		.toBe('done');
+	if (broken) throw broken;
 }
 
 // The stage node the player sees; an outgoing one stays in the DOM for --dur-out after a phase change.
@@ -164,12 +186,11 @@ export async function settled(page: Page) {
 			document
 				.getAnimations()
 				.filter((a) => a.playState !== 'finished' && a.effect?.getTiming().iterations !== Infinity);
-		// a loop that never ends must not hang the walk; the slowest finite motion is well under this
-		const end = performance.now() + 5000;
+		// a loop that never ends must not hang the walk; the slowest finite motion settles well inside 300 rounds
 		try {
 			await frame();
 			await frame();
-			while (performance.now() < end) {
+			for (let round = 0; round < 300; round++) {
 				const running = finite();
 				if (!running.length && !queued.size && !document.querySelector('[data-leaving]')) break;
 				await Promise.all(running.map((a) => a.finished.catch(() => {})));
@@ -180,93 +201,6 @@ export async function settled(page: Page) {
 			window.cancelAnimationFrame = drop;
 		}
 	});
-}
-
-export async function shot(page: Page, info: TestInfo, slug: string) {
-	await settled(page);
-	const width = await page.evaluate(() => document.documentElement.scrollWidth);
-	expect(width).toBeLessThanOrEqual(page.viewportSize()!.width);
-	await page.screenshot({ path: `test-results/shots/${info.project.name}-${slug}.png`, fullPage: true });
-}
-
-// On the next frame after a phase change under reduced motion: one stage node and no finite animation running.
-export async function expectInstant(page: Page) {
-	const seen = await page.evaluate(
-		() =>
-			new Promise<{ stages: number; running: number }>((ok) =>
-				requestAnimationFrame(() =>
-					ok({
-						stages: document.querySelectorAll('[data-stage]').length,
-						running: document
-							.getAnimations()
-							.filter((a) => a.playState === 'running' && a.effect?.getTiming().iterations !== Infinity).length
-					})
-				)
-			)
-	);
-	expect(seen).toEqual({ stages: 1, running: 0 });
-}
-
-// The design-system "In-game frame" for the screen on show: one stage card with one hero and the action row as
-// its last part, the rail beside it from 1024px (top-aligned) and below it on a phone, the primary action inside
-// the first viewport, the frame across 75% of the content width at 1280px, and text outside the hero left-aligned.
-export async function expectFrame(page: Page) {
-	await settled(page);
-	const found = await page.evaluate(() => {
-		const out: string[] = [];
-		const root = document.querySelector('[data-stage]:not([data-leaving])');
-		const frame = root?.querySelector<HTMLElement>('[data-frame=""]');
-		if (!frame) return ['no [data-frame] in the live stage'];
-		const stages = frame.querySelectorAll<HTMLElement>('[data-frame="stage"]');
-		const rails = frame.querySelectorAll<HTMLElement>('[data-frame="rail"]');
-		if (stages.length !== 1) out.push(`${stages.length} stage cards`);
-		if (rails.length !== 1) out.push(`${rails.length} rails`);
-		const stage = stages[0];
-		const rail = rails[0];
-		if (!stage) return out;
-		const heroes = stage.querySelectorAll<HTMLElement>('[data-hero]');
-		if (heroes.length !== 1) out.push(`${heroes.length} heroes`);
-		const actions = stage.querySelector<HTMLElement>('[data-frame="actions"]');
-		if (!actions) out.push('no action row');
-		else if (stage.lastElementChild !== actions) out.push('action row is not the last part of the stage card');
-
-		const box = (el: Element) => el.getBoundingClientRect();
-		if (rail) {
-			const [s, r] = [box(stage), box(rail)];
-			if (innerWidth >= 1024) {
-				if (r.left < s.right - 1) out.push('rail not beside the stage card');
-				if (Math.abs(r.top - s.top) > 1) out.push(`rail top ${Math.round(r.top)} vs stage ${Math.round(s.top)}`);
-			} else if (r.top < s.bottom - 1) out.push('rail not below the stage card');
-		}
-
-		const primary = actions?.querySelector<HTMLElement>('button, a[href]');
-		if (primary) {
-			const p = box(primary);
-			const top = p.top + scrollY;
-			if (top < 0 || top + p.height > innerHeight || p.left < 0 || p.right > innerWidth)
-				out.push(`primary action "${primary.textContent?.trim()}" outside the first viewport`);
-			const row = box(actions!);
-			const pad = parseFloat(getComputedStyle(actions!).paddingLeft) || 0;
-			if (Math.abs(p.left - row.left - pad) > 1) out.push('actions not left-aligned');
-		}
-
-		if (innerWidth >= 1280) {
-			const used = box(frame).width / box(document.querySelector('main')!).width;
-			if (used < 0.75) out.push(`frame spans ${Math.round(used * 100)}% of the content width`);
-		}
-
-		const walker = document.createTreeWalker(frame, NodeFilter.SHOW_TEXT);
-		for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-			const el = node.parentElement!;
-			if (!(node as Text).data.trim() || !el.checkVisibility()) continue;
-			if (el.closest('[data-hero], button, a, svg, [role="slider"]')) continue;
-			const align = getComputedStyle(el).textAlign;
-			if (!/^(start|left|justify)$/.test(align))
-				out.push(`"${(node as Text).data.trim().slice(0, 30)}" aligned ${align}`);
-		}
-		return out;
-	});
-	expect(found).toEqual([]);
 }
 
 // The shared e2e DB is never empty for long, so tests that need it empty run their own server on a DB file
@@ -293,26 +227,6 @@ export async function emptyServer(info: TestInfo, name: string, cwd = process.en
 			for (const f of [db, `${db}-wal`, `${db}-shm`]) rmSync(f, { force: true });
 		}
 	};
-}
-
-export function ambient(page: Page) {
-	return page.evaluate(
-		() =>
-			document
-				.getAnimations()
-				.filter((a) => a.playState === 'running' && a.effect?.getTiming().iterations === Infinity).length
-	);
-}
-
-export function bandIs(handoff: Locator, token: string) {
-	return handoff.locator('.band').evaluate((el, t) => {
-		const probe = document.createElement('i');
-		probe.style.background = `var(--${t})`;
-		document.body.append(probe);
-		const want = getComputedStyle(probe).backgroundColor;
-		probe.remove();
-		return getComputedStyle(el).backgroundColor === want;
-	}, token);
 }
 
 // pointer-events is inherited, so a child that sets it back would take taps through the decoration

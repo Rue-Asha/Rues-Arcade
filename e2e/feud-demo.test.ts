@@ -1,4 +1,5 @@
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import type { APIRequestContext, Page } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
 import { demo } from '../src/lib/games/feud/demo.ts';
 import { feud } from '../src/lib/games/feud/engine.ts';
 import { playerId } from '../src/lib/players.ts';

@@ -1,5 +1,6 @@
-import { expect, test, type Page } from '@playwright/test';
-import { emptyServer, seedPlayers, seedRoster, shot } from './helpers.ts';
+import type { Page } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
+import { emptyServer, seedPlayers, seedRoster } from './helpers.ts';
 
 const saved = (page: Page) => page.getByRole('region', { name: 'Gespeicherte Spieler' });
 const crew = (page: Page) => page.getByRole('region', { name: 'Dabei' });
@@ -25,7 +26,6 @@ test('Scenario: Save, rename and delete in the Spieler page', async ({ page }, i
 		await edit.fill('Uta');
 		await edit.press('Enter');
 		await expect(rows).toHaveText([/Rita/, /Uta/]);
-		await shot(page, info, 'spieler-gespeichert');
 
 		await saved(page).getByRole('button', { name: 'Rita löschen' }).click();
 		await page.getByRole('dialog').getByRole('button', { name: 'Löschen' }).click();
@@ -100,7 +100,6 @@ test('Scenario: No saved players shows an empty state', async ({ page }, info) =
 		await expect(saved(page).getByLabel('Neuer gespeicherter Spieler')).toBeVisible();
 		await expect(saved(page).getByRole('listitem')).toHaveCount(0);
 		await expect(saved(page).getByRole('navigation', { name: 'Seiten', exact: true })).toHaveCount(0);
-		await shot(page, info, 'spieler-gespeichert-leer');
 	} finally {
 		server.close();
 	}
@@ -162,7 +161,6 @@ test('Scenario: Tapping a saved player adds it to the roster', async ({ page, re
 		await expect(tag(page, 'Gustav')).toHaveCount(1);
 		await expect(crew(page).getByRole('button', { name: 'Ute umbenennen' })).toHaveCount(0);
 		await expect(crew(page).getByRole('button', { name: 'Gustav umbenennen' })).toBeVisible();
-		await shot(page, info, 'spieler-gast');
 	} finally {
 		server.close();
 	}
@@ -272,7 +270,6 @@ const next = (page: Page) => pager(page).getByRole('button', { name: 'Weiter', e
 const names = (n: number) => Array.from({ length: n }, (_, i) => `Anna ${String(i + 1).padStart(2, '0')}`);
 
 test('Scenario: Saved players page by width', async ({ page, request }, info) => {
-	test.skip(info.project.name !== 'desktop', 'resizes the window');
 	const server = await emptyServer(info, 'players-pages');
 	try {
 		await seedPlayers(request, server.origin, names(13));
@@ -296,8 +293,7 @@ test('Scenario: Saved players page by width', async ({ page, request }, info) =>
 	}
 });
 
-test('Scenario: Deleting the last saved player on a page goes back a page', async ({ page, request }, info) => {
-	test.skip(info.project.name !== 'phone', '390px layout');
+test('Scenario: Deleting the last saved player on a page goes back a page @phone', async ({ page, request }, info) => {
 	const server = await emptyServer(info, 'players-pages-delete');
 	try {
 		await seedPlayers(request, server.origin, names(7));
@@ -315,8 +311,7 @@ test('Scenario: Deleting the last saved player on a page goes back a page', asyn
 	}
 });
 
-test('Scenario: Saving a player shows its page', async ({ page, request }, info) => {
-	test.skip(info.project.name !== 'phone', '390px layout');
+test('Scenario: Saving a player shows its page @phone', async ({ page, request }, info) => {
 	const server = await emptyServer(info, 'players-pages-save');
 	try {
 		await seedPlayers(request, server.origin, names(12));
@@ -331,8 +326,7 @@ test('Scenario: Saving a player shows its page', async ({ page, request }, info)
 	}
 });
 
-test('Scenario: Saving a player shows its page when a name differs only by a diacritic', async ({ page, request }, info) => {
-	test.skip(info.project.name !== 'phone', '390px layout');
+test('Scenario: Saving a player shows its page when a name differs only by a diacritic @phone', async ({ page, request }, info) => {
 	const server = await emptyServer(info, 'players-pages-diacritic');
 	try {
 		await seedPlayers(request, server.origin, [...names(11), 'Müller']);
@@ -347,8 +341,7 @@ test('Scenario: Saving a player shows its page when a name differs only by a dia
 	}
 });
 
-test('Scenario: Roster stays unpaged', async ({ page }, info) => {
-	test.skip(info.project.name !== 'phone', '390px layout');
+test('Scenario: Roster stays unpaged @phone', async ({ page }, info) => {
 	const server = await emptyServer(info, 'players-roster-unpaged');
 	try {
 		await page.goto(`${server.origin}/`);

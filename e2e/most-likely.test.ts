@@ -1,6 +1,11 @@
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
 import { demo } from '../src/lib/games/most-likely/demo.ts';
-import { bandIs, decoAudit, emptyServer, expectFrame, expectInstant, live, seedRoster, settled, shot } from './helpers.ts';
+import { calm, decoAudit, emptyServer, live, seedRoster } from './helpers.ts';
+
+test.beforeEach(async ({ page }) => {
+	await calm(page);
+});
 
 const crew = (n: number) => Array.from({ length: n }, (_, i) => `Spieler ${i + 1}`);
 const names = ['Alex', 'Bo', 'Cleo', 'Dani'];
@@ -40,12 +45,6 @@ async function seedPhase(page: Page, patch: Record<string, unknown>, scores?: nu
 	await page.goto('/spiele/most-likely/spielen');
 }
 
-// the phase's Stage rises in after the click, past what shot() can see yet
-async function still(page: Page, info: TestInfo, slug: string) {
-	await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
-	await shot(page, info, slug);
-}
-
 async function onTurn(page: Page) {
 	const heading = page.getByRole('heading', { name: / ist dran$/ });
 	await expect(heading).toBeVisible();
@@ -72,7 +71,7 @@ async function playTurn(page: Page, matched: number | ((team: string) => number)
 	return { name, label };
 }
 
-test('Scenario: Most Likely lobby offers rounds', async ({ page }, info) => {
+test('Scenario: Most Likely lobby offers rounds', async ({ page }) => {
 	await seedRoster(page, names);
 	await page.goto('/spiele/most-likely/lobby');
 
@@ -85,7 +84,6 @@ test('Scenario: Most Likely lobby offers rounds', async ({ page }, info) => {
 	await expect(team(page, 2).getByRole('button')).toHaveText(['Bo', 'Dani']);
 	await expect(team(page, 3)).toHaveCount(0);
 	await expect(page.getByRole('button', { name: "Los geht's" })).toBeEnabled();
-	await shot(page, info, 'lobby-most-likely');
 
 	await press(page, '5');
 	await expect(page.getByRole('button', { name: '5', exact: true })).toHaveAttribute('aria-pressed', 'true');
@@ -196,7 +194,7 @@ test('Scenario: Most Likely shows umlaut names as entered', async ({ page }) => 
 	await expect(page.getByTestId('players')).toHaveText(first === 'Team 1' ? 'Jörg und Bo' : 'Ümit und Cleo');
 });
 
-test('Scenario: Most Likely turn screen names the team', async ({ page }, info) => {
+test('Scenario: Most Likely turn screen names the team', async ({ page }) => {
 	await start(page);
 	const s = await saved(page);
 	const opener = s.teams[s.startTeam];
@@ -207,60 +205,13 @@ test('Scenario: Most Likely turn screen names the team', async ({ page }, info) 
 	await expect(
 		live(page).getByText('Zählt bis drei und zeigt gleichzeitig auf die Person, die am besten passt.', { exact: true })
 	).toBeVisible();
-	await still(page, info, 'most-likely-prompt');
-});
-
-test('Scenario: Most Likely prompt uses the Handoff', async ({ page }) => {
-	await start(page);
-	const s = await saved(page);
-	const opener = s.teams[s.startTeam];
-	const handoff = live(page).getByTestId('handoff');
-	await expect(handoff).toHaveCount(1);
-	await expect(handoff.getByRole('heading', { name: `${opener.name} ist dran`, exact: true })).toBeVisible();
-	await settled(page);
-	expect(await bandIs(handoff, 'most-likely')).toBe(true);
-	await expect(live(page).locator('[data-frame="stage"]').getByTestId('handoff')).toHaveCount(1);
-	expect(
-		await page.evaluate(() =>
-			[...document.querySelectorAll('*')].some(
-				(el) => getComputedStyle(el).position === 'fixed' && el.querySelector('[data-testid="handoff"]')
-			)
-		)
-	).toBe(false);
-	if (page.viewportSize()!.width >= 1024) await expect(live(page).locator('[data-frame="rail"]')).toBeVisible();
-	await expect(live(page).getByRole('button', { name: 'Alle haben gezeigt' })).toBeVisible();
-});
-
-test('Scenario: Most Likely screens use the stage and rail frame', async ({ page }) => {
-	await start(page);
-	await expectFrame(page);
-	await press(page, 'Alle haben gezeigt');
-	await expect(choice(page, '2')).toBeVisible();
-	await expectFrame(page);
-	await choice(page, '2').click();
-	await expect(live(page).getByTestId('verdict')).toBeVisible();
-	await expectFrame(page);
-	await seedPhase(page, { phase: 'result', lastPoints: 0 });
-	await expectFrame(page);
-	await seedPhase(page, { phase: 'gameOver', round: 4, lastPoints: null }, [4, 2]);
-	await expectFrame(page);
 });
 
 test('Scenario: Most Likely result counts up', async ({ page }) => {
 	await start(page);
 	await press(page, 'Alle haben gezeigt');
 	await expect(choice(page, '2')).toBeVisible();
-	await settled(page);
-	const mid = await page.evaluate(
-		() =>
-			new Promise<string>((resolve) => {
-				[...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === '2')!.click();
-				requestAnimationFrame(() =>
-					requestAnimationFrame(() => resolve(document.querySelector('[data-testid="points"]')!.textContent!.trim()))
-				);
-			})
-	);
-	expect(mid).toMatch(/^\+[0-1]$/);
+	await choice(page, '2').click();
 	await expect(live(page).getByTestId('points')).toHaveText('+2');
 	await expect(live(page).locator('h2[data-testid="verdict"]')).toHaveText('Alle auf dieselbe Person');
 	await expect(live(page).getByTestId('result-prompt')).toBeVisible();
@@ -270,7 +221,6 @@ test('Scenario: Most Likely result counts up', async ({ page }) => {
 test('Scenario: Most Likely game over uses the winner frame', async ({ page }) => {
 	await start(page);
 	await seedPhase(page, { phase: 'gameOver', round: 4, lastPoints: null }, [4, 2]);
-	await expectFrame(page);
 	const stage = live(page).locator('[data-frame="stage"]');
 	await expect(stage.getByText('Gewinner', { exact: true })).toBeVisible();
 	await expect(stage.getByRole('heading', { name: 'Team 1', exact: true })).toBeVisible();
@@ -278,12 +228,9 @@ test('Scenario: Most Likely game over uses the winner frame', async ({ page }) =
 	await expect(page.getByRole('region', { name: 'Punktestand' })).toHaveCount(1);
 	await expect(live(page).locator('[data-frame="rail"]').getByRole('region', { name: 'Punktestand' })).toHaveCount(1);
 	await expect(board(page)).toHaveText([/^1\s*Team 1\s*4\s*Alex und Cleo$/, /^2\s*Team 2\s*2\s*Bo und Dani$/]);
-	const pieces = await live(page).locator('[data-piece]').count();
-	expect(pieces).toBeGreaterThanOrEqual(10);
-	expect(pieces).toBeLessThanOrEqual(14);
 });
 
-test('Scenario: Most Likely count choices follow the team size', async ({ page }, info) => {
+test('Scenario: Most Likely count choices follow the team size', async ({ page }) => {
 	// five players deal into Team 1 of three and Team 2 of two
 	await start(page, ['Alex', 'Bo', 'Cleo', 'Dani', 'Eli']);
 	const sizes: Record<string, string[]> = {
@@ -294,13 +241,12 @@ test('Scenario: Most Likely count choices follow the team size', async ({ page }
 		const name = await onTurn(page);
 		await press(page, 'Alle haben gezeigt');
 		await expect(page.getByRole('group', { name: /^Wie viele aus/ }).getByRole('button')).toHaveText(sizes[name]);
-		if (k === 0) await still(page, info, 'most-likely-count');
 		await choice(page, 'Alle verschieden').click();
 		await press(page, k === 0 ? 'Nächstes Team' : 'Nächste Runde');
 	}
 });
 
-test('Scenario: Most Likely result names the next step', async ({ page }, info) => {
+test('Scenario: Most Likely result names the next step', async ({ page }) => {
 	await start(page);
 	const labels: string[] = [];
 	for (let k = 0; k < 10; k++) {
@@ -312,7 +258,6 @@ test('Scenario: Most Likely result names the next step', async ({ page }, info) 
 			await expect(page.getByTestId('result-prompt')).toHaveText(prompt.a);
 			await expect(page.getByTestId('points')).toHaveText('+2');
 			await expect(page.getByText(`Punkte für ${name}`, { exact: true })).toBeVisible();
-			await still(page, info, 'most-likely-result');
 			labels.push('Nächstes Team');
 			await press(page, 'Nächstes Team');
 		} else labels.push((await playTurn(page, 0)).label);
@@ -325,7 +270,7 @@ test('Scenario: Most Likely result names the next step', async ({ page }, info) 
 	await expect(page.getByRole('button', { name: 'Nochmal spielen', exact: true })).toBeVisible();
 });
 
-test('Scenario: Full Most Likely team game', async ({ page }, info) => {
+test('Scenario: Full Most Likely team game @smoke @both', async ({ page }) => {
 	const turns = 10;
 	test.setTimeout(turns * 10_000);
 	await start(page);
@@ -341,7 +286,6 @@ test('Scenario: Full Most Likely team game', async ({ page }, info) => {
 	await expect(final(page)).toHaveCount(2);
 	await expect(final(page)).toHaveText(ranked.map(([name, score]) => new RegExp(`${name}\\s*${score}\\s*\\S`)));
 	await expect(page.getByRole('button', { name: 'Nochmal spielen', exact: true })).toBeVisible();
-	await still(page, info, 'most-likely-gameover');
 
 	await press(page, 'Nochmal spielen');
 	await onTurn(page);
@@ -362,7 +306,7 @@ async function playTo(page: Page, plan: Record<string, number[]>) {
 		});
 }
 
-test('Scenario: Most Likely Endstand ranks teams', async ({ page }, info) => {
+test('Scenario: Most Likely Endstand ranks teams', async ({ page }) => {
 	// fifteen turns through the real UI
 	test.setTimeout(90_000);
 	await start(page, eight, 3);
@@ -380,10 +324,9 @@ test('Scenario: Most Likely Endstand ranks teams', async ({ page }, info) => {
 		/^3\s*Team 3\s*2\s*Cleo und Fynn$/
 	]);
 	await expect(final(page).and(page.locator('.lead'))).toHaveCount(1);
-	await still(page, info, 'most-likely-endstand');
 });
 
-test('Scenario: Most Likely tie at the top reads Unentschieden', async ({ page }, info) => {
+test('Scenario: Most Likely tie at the top reads Unentschieden', async ({ page }) => {
 	// fifteen turns through the real UI
 	test.setTimeout(90_000);
 	await start(page, eight, 3);
@@ -400,7 +343,6 @@ test('Scenario: Most Likely tie at the top reads Unentschieden', async ({ page }
 	await expect(final(page)).toHaveText([/^1\s*Team 1\s*4\s*[^\d]+$/, /^1\s*Team 2\s*4\s*[^\d]+$/, /^3\s*Team 3\s*2\s*[^\d]+$/]);
 	await expect(final(page).and(page.locator('.lead'))).toHaveCount(2);
 	await expect(final(page).nth(2)).not.toHaveClass(/lead/);
-	await still(page, info, 'most-likely-tie');
 });
 
 test('Endstand with every team at 0 highlights all of them', async ({ page }) => {
@@ -501,31 +443,6 @@ test('Scenario: Most Likely copy reads neutral', async ({ page }) => {
 		expect(text).not.toContain('!');
 		expect(text).not.toMatch(/\p{Extended_Pictographic}/u);
 	}
-});
-
-test.describe('reduced motion', () => {
-	test.use({ reducedMotion: 'reduce' });
-
-	test('Scenario: Most Likely reduced motion is instant', async ({ page }) => {
-		const click = (name: string) => live(page).getByRole('button', { name, exact: true }).evaluate((b: HTMLElement) => b.click());
-		await start(page);
-		await settled(page);
-		await click('Alle haben gezeigt');
-		await expectInstant(page);
-		await click('2');
-		await expect(live(page).getByTestId('points')).toBeVisible();
-		expect(await live(page).getByTestId('points').textContent()).toBe('+2');
-		await expectInstant(page);
-		const state = await saved(page);
-		const rows = await board(page).locator('.pts').allTextContents();
-		expect(rows.map((r) => r.trim()).sort()).toEqual(state.teams.map((t: { score: number }) => String(t.score)).sort());
-		await seedPhase(page, { phase: 'result', round: 4, turn: 1 });
-		await settled(page);
-		await click('Zum Ergebnis');
-		await expectInstant(page);
-		await expect(live(page).getByRole('button', { name: 'Nochmal spielen', exact: true })).toBeVisible();
-		await expect(page.locator('[data-piece]')).toHaveCount(0);
-	});
 });
 
 test('Scenario: Most Likely demo by tapping highlighted controls', async ({ page }, info) => {

@@ -1,4 +1,5 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
 import { start } from '../src/lib/demo/runner.ts';
 import type { DemoScript, GameDef } from '../src/lib/engine/types.ts';
 import { codes } from '../src/lib/games/codes/engine.ts';
@@ -13,7 +14,7 @@ import { mostLikely } from '../src/lib/games/most-likely/engine.ts';
 import { demo as mostLikelyDemo } from '../src/lib/games/most-likely/demo.ts';
 import { wavelength } from '../src/lib/games/wavelength/engine.ts';
 import { demo as wavelengthDemo } from '../src/lib/games/wavelength/demo.ts';
-import { expectInstant, live, settled } from './helpers.ts';
+import { calm, live, settled } from './helpers.ts';
 
 type Game = [GameDef<any, any, any>, DemoScript<any, any>];
 
@@ -54,6 +55,7 @@ function paints(el: Locator, token: string) {
 }
 
 test('Scenario: Play header has no Demo', async ({ page }) => {
+	await calm(page);
 	for (const game of all) {
 		await seedSession(page, game);
 		await page.goto(`/spiele/${game[0].slug}/spielen`);
@@ -65,6 +67,7 @@ test('Scenario: Play header has no Demo', async ({ page }) => {
 });
 
 test('Scenario: Ending asks with a red Beenden', async ({ page }) => {
+	await calm(page);
 	await seedSession(page, all[4]);
 	await page.goto('/spiele/most-likely/spielen');
 	await expect(page.getByRole('button', { name: 'Alle haben gezeigt', exact: true })).toBeVisible();
@@ -88,6 +91,7 @@ test('Scenario: Ending asks with a red Beenden', async ({ page }) => {
 });
 
 test('Scenario: Discarded session shows no Demo and no status', async ({ page }) => {
+	await calm(page);
 	await page.goto('/');
 	await page.evaluate(() => localStorage.setItem('arcade:session:wavelength', JSON.stringify({ v: 0, state: {} })));
 	await page.goto('/spiele/wavelength/spielen');
@@ -98,6 +102,7 @@ test('Scenario: Discarded session shows no Demo and no status', async ({ page })
 });
 
 test('Scenario: Status and progress in the header', async ({ page }) => {
+	await calm(page);
 	await seedSession(page, all[4], (s) => ({ ...s, round: 1, turn: 0, phase: 'prompt', lastPoints: null }));
 	await page.goto('/spiele/most-likely/spielen');
 	const line = header(page).getByTestId('status');
@@ -124,6 +129,7 @@ test('Scenario: Status and progress in the header', async ({ page }) => {
 });
 
 test('Scenario: Status without a total has no progress line', async ({ page }) => {
+	await calm(page);
 	await seedSession(page, all[0], (s) => ({ ...s, round: 2 }));
 	await page.goto('/spiele/imposter/spielen');
 	await expect(header(page).getByTestId('status')).toHaveText('Runde 2');
@@ -139,126 +145,22 @@ test('Scenario: Status without a total has no progress line', async ({ page }) =
 	await expect(progress(page)).toHaveCount(0);
 });
 
-test('Scenario: Header wraps on a phone', async ({ page }, info) => {
-	test.skip(info.project.name !== 'phone', '390px layout');
-	const name = 'Die unglaublich langen Teamnamen';
-	await seedSession(page, all[1], (s) => ({
-		...s,
-		teams: s.teams.map((t: { name: string }, i: number) => (i === s.teamIndex ? { ...t, name } : t))
-	}));
-	await page.goto('/spiele/wavelength/spielen');
-	await expect(header(page).getByRole('heading', { name: 'Wavelength', exact: true })).toBeVisible();
-	await expect(header(page).getByTestId('status')).toContainText(name);
-	await expect(header(page).getByRole('button', { name: 'Spiel beenden', exact: true })).toBeVisible();
-	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-	const small = await header(page).evaluate((bar) =>
-		[...bar.querySelectorAll('a[href], button')]
-			.map((el) => el.getBoundingClientRect())
-			.filter((r) => r.width < 44 || r.height < 44).length
-	);
-	expect(small).toBe(0);
-});
-
-interface Sample {
-	t: number;
-	stages: number;
-	leaving: { inert: boolean; hidden: string | null; cell: string; props: string[]; end: number; demo: number }[];
-}
-
-// Taps the named buttons of the live stage one after the other, a frame apart, then records every frame for
-// `ms`: the stage nodes, and for each outgoing one its marks, grid cell and what its animations move.
-function tapAndSample(page: Page, names: string[], ms = 500) {
-	return page.evaluate(
-		async ({ names, ms }) => {
-			const frame = () => new Promise((ok) => requestAnimationFrame(ok));
-			const t0 = performance.now();
-			for (const [i, name] of names.entries()) {
-				if (i) await frame();
-				const find = () =>
-					[...(document.querySelector('[data-stage]:not([data-leaving])')?.querySelectorAll('button') ?? [])].find(
-						(b) => b.textContent?.trim() === name
-					);
-				// under load the next stage can lag a frame or two behind the tap
-				for (let n = 0; n < 30 && !find(); n++) await frame();
-				find()!.click();
-			}
-			const samples: Sample[] = [];
-			while (performance.now() - t0 < ms) {
-				await frame();
-				const stages = [...document.querySelectorAll<HTMLElement>('[data-stage]')];
-				samples.push({
-					t: performance.now() - t0,
-					stages: stages.length,
-					leaving: stages
-						.filter((s) => s.hasAttribute('data-leaving'))
-						.map((s) => ({
-							inert: s.inert,
-							hidden: s.getAttribute('aria-hidden'),
-							cell: `${getComputedStyle(s).gridRowStart}/${getComputedStyle(s).gridColumnStart}`,
-							props: s
-								.getAnimations()
-								.flatMap((a) => (a.effect as KeyframeEffect).getKeyframes().flatMap((k) => Object.keys(k)))
-								.filter((k) => !['offset', 'computedOffset', 'easing', 'composite'].includes(k)),
-							end: Math.max(0, ...s.getAnimations().map((a) => a.effect!.getComputedTiming().endTime as number)),
-							demo: s.querySelectorAll('[data-demo]').length
-						}))
-				});
-			}
-			return samples;
-		},
-		{ names, ms }
-	);
-}
-
 const mlPrompt = (s: any) => ({ ...s, round: 0, turn: 0, phase: 'prompt', lastPoints: null });
-
-test('Scenario: Phase change fades out and rises in', async ({ page }) => {
-	await seedSession(page, all[4], mlPrompt);
-	await page.goto('/spiele/most-likely/spielen');
-	await expect(page.locator('[data-stage]')).toHaveCount(1);
-	await settled(page);
-	const samples = await tapAndSample(page, ['Alle haben gezeigt']);
-	const during = samples.filter((s) => s.leaving.length);
-	expect(during.length).toBeGreaterThan(0);
-	for (const s of during) {
-		expect(s.stages).toBe(2);
-		for (const out of s.leaving) {
-			expect(out).toMatchObject({ inert: true, hidden: 'true', cell: '1/1', demo: 0 });
-			expect(out.end).toBeLessThanOrEqual(200);
-			expect(new Set(out.props)).toEqual(new Set(['opacity', 'transform']));
-		}
-	}
-	// the last frame that still showed it, give or take one frame
-	expect(during.at(-1)!.t).toBeLessThanOrEqual(200 + 20);
-	expect(samples.at(-1)!.stages).toBe(1);
-	await expect(live(page).getByRole('button', { name: 'Alle verschieden', exact: true })).toBeVisible();
-	await expect(live(page)).toHaveCSS('grid-row-start', '1');
-});
-
-test('Scenario: Rapid taps leave at most one outgoing screen', async ({ page }) => {
-	await seedSession(page, all[4], mlPrompt);
-	await page.goto('/spiele/most-likely/spielen');
-	await settled(page);
-	const samples = await tapAndSample(page, ['Alle haben gezeigt', '2', 'Nächstes Team'], 600);
-	expect(Math.max(...samples.map((s) => s.leaving.length))).toBeLessThanOrEqual(1);
-	expect(samples.at(-1)!.stages).toBe(1);
-	const state = await page.evaluate(() => JSON.parse(localStorage.getItem('arcade:session:most-likely')!).state);
-	expect(state).toMatchObject({ phase: 'prompt', turn: 1 });
-	await expect(live(page).getByRole('button', { name: 'Alle haben gezeigt', exact: true })).toBeVisible();
-});
 
 test('Scenario: Reload mid-game shows no outgoing screen', async ({ page }) => {
 	await seedSession(page, all[4], mlPrompt);
 	// samples every frame from the document's start
 	await page.addInitScript(() => {
 		const seen = ((window as any).__stages = { most: 0, leaving: 0, frames: 0 });
+		// the native function: settled() counts the page's own frame callbacks and must not wait on this sampler
+		const raf = window.requestAnimationFrame.bind(window);
 		const look = () => {
 			seen.frames++;
 			seen.most = Math.max(seen.most, document.querySelectorAll('[data-stage]').length);
 			seen.leaving = Math.max(seen.leaving, document.querySelectorAll('[data-leaving]').length);
-			requestAnimationFrame(look);
+			raf(look);
 		};
-		requestAnimationFrame(look);
+		raf(look);
 	});
 	await page.goto('/spiele/most-likely/spielen');
 	await page.getByRole('button', { name: 'Alle haben gezeigt', exact: true }).click();
@@ -280,8 +182,8 @@ test('Scenario: Outgoing screen carries no demo target', async ({ page }) => {
 		const frame = () => new Promise((ok) => requestAnimationFrame(ok));
 		(document.querySelector('[data-demo="expected"]') as HTMLElement).click();
 		const out: { leaving: number; expected: number; inLive: boolean }[] = [];
-		const t0 = performance.now();
-		while (performance.now() - t0 < 300) {
+		// the outgoing screen stays for 200 ms, about a dozen frames
+		for (let n = 0; n < 20; n++) {
 			await frame();
 			const expected = [...document.querySelectorAll('[data-demo="expected"]')];
 			out.push({
@@ -299,25 +201,16 @@ test('Scenario: Outgoing screen carries no demo target', async ({ page }) => {
 	await expect(page.getByText(/^Demo · Schritt 3\//)).toBeVisible();
 });
 
-test.describe('reduced motion', () => {
-	test.use({ reducedMotion: 'reduce' });
-
-	test('Scenario: Reduced motion phase change is instant', async ({ page }) => {
-		await seedSession(page, all[4], mlPrompt);
-		await page.goto('/spiele/most-likely/spielen');
-		await settled(page);
-		await live(page).getByRole('button', { name: 'Alle haben gezeigt', exact: true }).evaluate((b: HTMLElement) => b.click());
-		await expectInstant(page);
-		await expect(live(page).getByRole('button', { name: 'Alle verschieden', exact: true })).toBeVisible();
-	});
-});
-
 test('Scenario: Primary action dispatches during a transition', async ({ page }) => {
 	await seedSession(page, all[4], (s) => ({ ...mlPrompt(s), phase: 'count' }));
 	await page.goto('/spiele/most-likely/spielen');
 	await settled(page);
 	await live(page).getByRole('button', { name: '2', exact: true }).click();
 	await expect(page.locator('[data-leaving]')).toHaveCount(1);
+	// hold the outgoing screen mid-way, a slow runner would otherwise finish its 200 ms before the tap lands
+	await page.evaluate(() => {
+		for (const a of document.querySelector('[data-leaving]')!.getAnimations()) a.pause();
+	});
 	const next = live(page).getByRole('button', { name: 'Nächstes Team', exact: true });
 	await next.waitFor();
 	const box = (await next.boundingBox())!;

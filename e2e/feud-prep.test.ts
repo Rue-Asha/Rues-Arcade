@@ -1,4 +1,5 @@
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import type { APIRequestContext, Page } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
 import type { Survey } from '../src/lib/content/types.ts';
 import type { SavedPlayer } from '../src/lib/players.ts';
 import { chooseSurveys, deleteSurvey, emptyServer, seedPlayed, seedPlayers, seedSavedRoster, surveyCard } from './helpers.ts';
@@ -74,31 +75,6 @@ test('Scenario: Feud prep shows who knows a survey', async ({ page, request }, i
 		const cardY = await surveyCard(page, y.id);
 		await expect(cardY.getByText('neu', { exact: true })).toBeVisible();
 		await expect(cardY.getByRole('button', { name: 'Gespielt mit', exact: true })).toHaveAttribute('aria-expanded', 'false');
-	} finally {
-		server.close();
-	}
-});
-
-test('Scenario: Feud prep pager rises in a new page', async ({ page, request }, info) => {
-	test.skip(info.project.name !== 'phone', '390px layout');
-	const server = await emptyServer(info, 'prep-rise');
-	try {
-		const { crew } = await setup(page, request, server);
-		await page.setViewportSize({ width: 390, height: 844 });
-		await prep(page, server, crew);
-		const list = page.getByRole('list', { name: 'Alle Umfragen' });
-		const first = await ids(page);
-		await page.getByRole('navigation', { name: 'Seiten', exact: true }).getByRole('button', { name: 'Weiter', exact: true }).click();
-		const props = await list.evaluate((el) =>
-			el
-				.getAnimations()
-				.filter((a) => a.effect?.getTiming().iterations !== Infinity)
-				.flatMap((a) => (a.effect as KeyframeEffect).getKeyframes().flatMap((k) => Object.keys(k)))
-				.filter((k) => !['offset', 'easing', 'composite', 'computedOffset'].includes(k))
-		);
-		expect(props).toContain('opacity');
-		expect(props).toContain('transform');
-		expect(await ids(page)).not.toEqual(first);
 	} finally {
 		server.close();
 	}

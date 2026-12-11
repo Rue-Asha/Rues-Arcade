@@ -55,20 +55,12 @@ game with an explanation deck; for every other game an old link to it gets the n
 redirect. All games SHALL use the same layout. The Demo card SHALL be the only way into a game's demo; the play header
 offers no Demo (game-engine "Play header").
 
+**Reason**: Scenario dropped: "Start panel first on phone, right column on desktop": panel, rules and "Mehr zu" order is geometry only (S10).
+
 #### Scenario: Start banner carries title, badge and player range
 - **WHEN** the Imposter start screen is opened
 - **THEN** a banner shows the heading "Imposter", the badge "I", "3–12 Spieler" and the Imposter pitch
 - **proof:** e2e
-
-#### Scenario: Start panel first on phone, right column on desktop
-- **WHEN** a start screen is rendered at 390px and at 1280px
-- **THEN** at 390px the "Los geht's" panel sits above "So geht's" and the "Mehr zu" box comes last; at 1280px the panel sits to the right of "So geht's", top-aligned with it, and the "Mehr zu" box spans below both
-- **proof:** e2e
-
-#### Scenario: Same start layout for both games
-- **WHEN** the start screens of all seven games are rendered
-- **THEN** each shows banner, start panel, "So geht's" and "Mehr zu <Spiel>" in the same order and arrangement
-- **proof:** e2e ("Scenario: Start panel first on phone, right column on desktop")
 
 #### Scenario: Mehr-zu cards keep their targets
 - **WHEN** the Imposter start screen is opened

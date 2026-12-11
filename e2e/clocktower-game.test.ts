@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
 import { byId } from '../src/lib/games/clocktower/characters.ts';
 import { F15, firstDay, seated, voted } from '../src/lib/games/clocktower/fixtures.ts';
 import type { ClocktowerAction, ClocktowerState } from '../src/lib/games/clocktower/types.ts';
@@ -16,8 +17,7 @@ const saved = (page: Page): Promise<ClocktowerState> =>
 // day 1 nominating and executing the Imp, announcement, teaser, reveal: about 60 taps
 const STEPS = 60;
 
-test('Scenario: Full Clocktower game', async ({ page }, info) => {
-	test.skip(info.project.name !== 'phone', 'one full game on the phone is enough');
+test('Scenario: Full Clocktower game @smoke @both', async ({ page }) => {
 	test.setTimeout(STEPS * 800 + 60_000);
 	// the vote sweep at 5 seats, shortened
 	await page.addInitScript(() => ((window as unknown as { clocktowerSeatMs: number }).clocktowerSeatMs = 30));
@@ -85,68 +85,22 @@ test('Scenario: Full Clocktower game', async ({ page }, info) => {
 	await expect(live(page).getByRole('button', { name: 'Zurück zum Start', exact: true })).toBeVisible();
 });
 
-const spy = () => {
-	const w = window as unknown as { vt: number };
-	w.vt = 0;
-	const original = document.startViewTransition?.bind(document);
-	if (!original) return;
-	document.startViewTransition = ((update: () => Promise<void> | void) => {
-		w.vt++;
-		return original(update);
-	}) as typeof document.startViewTransition;
-};
-
 // the last screen of night 1, one tap from dawn
 const lastNight = () => {
 	const night1 = play(seated(F15), seated(F15).seats.flatMap((): ClocktowerAction[] => [{ type: 'show' }, { type: 'hide' }]));
 	return play(night1, night1.night!.screens.slice(1).map((): ClocktowerAction => ({ type: 'next' })));
 };
 
-const bodyIsGround = (page: Page) =>
-	page.evaluate(() => {
-		const probe = document.createElement('span');
-		probe.style.backgroundColor = 'var(--ground)';
-		document.body.append(probe);
-		const ground = getComputedStyle(probe).backgroundColor;
-		probe.remove();
-		return getComputedStyle(document.body).backgroundColor === ground;
-	});
-
 const html = (page: Page) => page.locator('html');
 
-async function toDawn(page: Page) {
-	await page.addInitScript(spy);
+test('Scenario: Day and night variants switch with an animation', async ({ page }) => {
 	await seedClocktower(page, lastNight());
 	await page.goto('/spiele/clocktower/spielen');
 	await expect(heading(page, 'Schlaf wieder ein')).toBeVisible();
 	await expect(html(page)).toHaveAttribute('data-variant', 'night');
-	expect(await bodyIsGround(page)).toBe(true);
-	const night = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 	await press(page, 'Weiter');
 	await expect(heading(page, 'Alle aufwachen')).toBeVisible();
 	await expect(html(page)).toHaveAttribute('data-variant', 'day');
-	expect(await bodyIsGround(page)).toBe(true);
-	expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).not.toBe(night);
-}
-
-const transitions = (page: Page) => page.evaluate(() => (window as unknown as { vt: number }).vt);
-
-test('Scenario: Day and night variants switch with an animation', async ({ page }) => {
-	await toDawn(page);
-	expect(await transitions(page)).toBe(1);
-});
-
-test.describe('reduced motion', () => {
-	test.use({ reducedMotion: 'reduce' });
-
-	test('Scenario: Day and night variants switch without one under reduced motion', async ({ page }) => {
-		await toDawn(page);
-		expect(await transitions(page)).toBe(0);
-		const running = await page.evaluate(() =>
-			document.getAnimations().filter((a) => (a.effect as KeyframeEffect).pseudoElement?.startsWith('::view-transition')).length
-		);
-		expect(running).toBe(0);
-	});
 });
 
 // What a screen shows apart from the seat names: its texts without the circle, which seats look dead and the
