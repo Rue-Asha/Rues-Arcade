@@ -56,10 +56,10 @@ its production `node_modules`. Unpack it and start it with `node build`; it read
 start. `GET /healthz` answers 200 while the database does.
 
 To publish a release, bump `version` in `package.json` on `main`, then tag that commit `v<version>` and push the
-tag. The `release` workflow checks that the tag matches the version and that the commit's `ci` run from its push to
-`main` is green, then publishes the tarball that run built and e2e-tested, with its `.sha256`, as a GitHub release.
-Tagging is manual; tag soon after the merge, since the run's artifact expires after 90 days. The check name, the
-ruleset and the steps after a merge are in [`docs/release.md`](docs/release.md).
+tag. The `release` workflow refuses a tag that doesn't match the version or isn't on `main`, then builds the tarball
+itself, boots it once (`/healthz` must answer 200), and only then publishes it with its `.sha256` as a GitHub
+release, with a build-provenance attestation. Tagging is manual. The check name, the ruleset and the steps after a
+merge are in [`docs/release.md`](docs/release.md).
 
 ## Container image
 

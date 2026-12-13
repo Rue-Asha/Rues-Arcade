@@ -32,7 +32,7 @@ in `src/lib/testing/component.ts`), also part of `proof`. Behaviour that lives i
 there; e2e keeps journeys, reloads and persistence, and the seams between pages.
 E2E tiers by title tag: `@smoke` marks the critical journeys and the tarball runtime test, `@nightly` the long
 matrices (a test never carries both). Local `proof:full` runs all of them; the gate (`gate.yml`) passes
-`--grep-invert @nightly`; `nightly.yml` (cron 03:47 and `workflow_dispatch`, runner `homelab-check`) runs all.
+`--grep-invert @nightly`; `nightly.yml` (cron 03:47 and `workflow_dispatch`, runner chosen by the picker) runs all.
 Coverage is evidence, not a gate: `npm run coverage -- <vitest file filters>` writes `coverage/coverage-final.json`;
 `npm run coverage:e2e -- <e2e files>` runs them on a sourcemapped measurement build (never `build/`) and writes
 `coverage-e2e/coverage-final.json`; `node scripts/coverage-diff.mjs <e2e.json> <unit.json>` lists every `src/` line the

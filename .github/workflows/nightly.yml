@@ -10,9 +10,20 @@ permissions:
   contents: read
 
 jobs:
+  pick:
+    uses: Rue-Asha/ci/.github/workflows/picker.yml@86931b404e7264ef6d17b4d0c06db8d60c94572c # v1.3.0
+    permissions:
+      contents: read
+      actions: read
+    secrets:
+      app_id: ${{ secrets.RUNNER_PICKER_APP_ID }}
+      app_private_key: ${{ secrets.RUNNER_PICKER_APP_KEY }}
+
   nightly-e2e:
     name: nightly-e2e
-    runs-on: ["self-hosted", "homelab-check"]
+    needs: pick
+    if: ${{ !cancelled() }}
+    runs-on: ${{ fromJSON(needs.pick.outputs.runner || '"ubuntu-24.04"') }}
     env:
       # The runner instances share one network namespace and each gets PORT=4173+index (Homelab-Managment check_runner),
       # so a repo on the default ports would collide with another repo's job.
@@ -25,7 +36,8 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           # Keep in step with Homelab-Managment ansible/roles/nodejs/defaults/main.yml (nodejs_version).
-          node-version: 22
+          node-version: 22.24.0
+          package-manager-cache: false
 
       - run: npm ci
 
