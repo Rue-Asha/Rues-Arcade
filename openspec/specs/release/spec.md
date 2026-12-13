@@ -114,6 +114,11 @@ TBD - created by archiving change party-games-rebuild. Update Purpose after arch
 - **THEN** its `runs-on` is `ubuntu-24.04` (or it is the `bump` reusable call) and nothing references `needs.pick` or `homelab-check`
 - **proof:** unit ("Scenario: Release jobs run on GitHub-hosted only" in `scripts/workflows.test.ts`)
 
+#### Scenario: Every setup-node step disables the package-manager cache
+- **WHEN** every workflow file under `.github/workflows/` is read, `release.yml` included
+- **THEN** each `actions/setup-node` step sets `package-manager-cache: false`, so no build or smoke job restores or saves a cache that could poison the release
+- **proof:** unit ("Scenario: Every setup-node step disables the package-manager cache" in `scripts/workflows.test.ts`)
+
 #### Scenario: A failed smoke publishes nothing
 - **WHEN** the `smoke` job fails
 - **THEN** `publish` and `bump` do not run and no release, image or bump PR appears

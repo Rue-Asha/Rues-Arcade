@@ -95,7 +95,7 @@ test('Scenario: Release builds its own tarball', () => {
 	expect(build).toMatch(/run: npm ci/);
 	expect(build).toMatch(/run: npm run package/);
 	expect(build).toMatch(/sha256sum -c/);
-	expect(build).not.toMatch(/cache:/);
+	expect(build).not.toMatch(/^\s*cache:/m);
 	expect(build).toMatch(/actions\/upload-artifact@[\s\S]*name: release-tarball/);
 
 	const smoke = job(r, 'smoke');
@@ -262,4 +262,12 @@ test('Scenario: One grouped monthly actions entry', () => {
 		].join('\n')
 	);
 	expect(d).not.toMatch(/npm/);
+});
+
+test('Scenario: Every setup-node step disables the package-manager cache', () => {
+	for (const f of files) {
+		const steps = read(f).match(/uses: actions\/setup-node@[^\n]*\n(?:[ \t]+.*\n)*/g) ?? [];
+		if (f === 'release.yml') expect(steps.length).toBeGreaterThan(0);
+		for (const step of steps) expect(step, f).toMatch(/^\s+package-manager-cache: false$/m);
+	}
 });

@@ -37,6 +37,7 @@ jobs:
         with:
           # Keep in step with Homelab-Managment ansible/roles/nodejs/defaults/main.yml (nodejs_version).
           node-version: 22.24.0
+          package-manager-cache: false
 
       - run: npm ci
 
