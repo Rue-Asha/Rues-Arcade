@@ -35,7 +35,7 @@ test('Scenario: The check is named checks / build-and-test', () => {
 const job = (text: string, name: string) =>
 	text.match(new RegExp(`^ {2}${name}:\\n(?:(?: {4}.*)?\\n)*`, 'm'))?.[0] ?? '';
 
-const PICKER = /^ {4}uses: Rue-Asha\/ci\/\.github\/workflows\/picker\.yml@[0-9a-f]{40} # v1\.3\.0$/m;
+const PICKER = /^ {4}uses: Rue-Asha\/ci\/\.github\/workflows\/picker\.yml@[0-9a-f]{40} # v1\.4\.1$/m;
 const PICK_SECRETS = /^ {4}secrets:\n {6}app_id: \$\{\{ secrets\.RUNNER_PICKER_APP_ID \}\}\n {6}app_private_key: \$\{\{ secrets\.RUNNER_PICKER_APP_KEY \}\}$/m;
 const FALLBACK = `needs.pick.outputs.runner || '"ubuntu-24.04"'`;
 
@@ -52,7 +52,7 @@ test('Scenario: Check jobs wait for the pick', () => {
 	expect(checks).toContain(`runner: \${{ ${FALLBACK} }}`);
 
 	const baseline = job(ci, 'security-baseline');
-	expect(baseline).toMatch(/uses: Rue-Asha\/ci\/\.github\/workflows\/security-baseline\.yml@86931b404e7264ef6d17b4d0c06db8d60c94572c # v1\.3\.0/);
+	expect(baseline).toMatch(/uses: Rue-Asha\/ci\/\.github\/workflows\/security-baseline\.yml@0b2633174086cb4eedff4d424e390d246025fca9 # v1\.4\.1/);
 	expect(baseline).not.toMatch(/needs:|runner:|with:/);
 
 	const n = read('nightly.yml');
