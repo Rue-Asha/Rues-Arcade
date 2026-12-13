@@ -1,6 +1,6 @@
 {
 	"name": "rues-arcade",
-	"version": "0.7.6",
+	"version": "0.7.7",
 	"private": true,
 	"type": "module",
 	"engines": {
@@ -15,7 +15,7 @@
 		"test:unit": "vitest run --reporter=verbose",
 		"test:e2e": "playwright test --reporter=list",
 		"proof": "npm run check && npm run build && npm run test:unit",
-		"proof:full": "npm run proof && npm run test:e2e",
+		"proof:full": "npm run proof && npm run test:e2e -- --grep-invert @nightly",
 		"import": "node scripts/import.mjs",
 		"package": "npm run build && node scripts/package.mjs",
 		"coverage": "vitest run --coverage",

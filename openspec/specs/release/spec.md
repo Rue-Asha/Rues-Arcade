@@ -211,19 +211,19 @@ project and the coverage commands. The README SHALL describe the same e2e setup 
 - **THEN** it lists the tag push and release watch, the nightly dispatch, the read-only ruleset check and the 5-PR timing measurement in order, each outward step with ⚠ and its exact command, and no step waits for a push run
 - **proof:** manual (documentation; checked by reading the file at Gate 2)
 
-### Requirement: Version 0.7.6
-`package.json` and `package-lock.json` SHALL carry version 0.7.6. After the change is merged, tag `v0.7.6` SHALL be
-pushed so the release workflow builds, smokes and publishes `rues-arcade-0.7.6.tgz` with its sha256 and the bump job opens the pin PR in
+### Requirement: Version 0.7.7
+`package.json` and `package-lock.json` SHALL carry version 0.7.7. After the change is merged, tag `v0.7.7` SHALL be
+pushed so the release workflow builds, smokes and publishes `rues-arcade-0.7.7.tgz` with its sha256 and the bump job opens the pin PR in
 Homelab-Managment.
 
-#### Scenario: Package and lockfile carry 0.7.6
+#### Scenario: Package and lockfile carry 0.7.7
 - **WHEN** `package.json` and `package-lock.json` (root and `packages[""]`) are read
-- **THEN** all three versions are "0.7.6"
+- **THEN** all three versions are "0.7.7"
 - **proof:** unit
 
-#### Scenario: Release v0.7.6 published
-- **WHEN** tag `v0.7.6` is pushed on the merged `main`
-- **THEN** the release workflow passes `check-tag`, `build`, `smoke`, `publish` and `bump`, and a GitHub release v0.7.6 holds `rues-arcade-0.7.6.tgz` and its `.sha256`
+#### Scenario: Release v0.7.7 published
+- **WHEN** tag `v0.7.7` is pushed on the merged `main`
+- **THEN** the release workflow passes `check-tag`, `build`, `smoke`, `publish` and `bump`, and a GitHub release v0.7.7 holds `rues-arcade-0.7.7.tgz` and its `.sha256`
 - **proof:** manual (runs on GitHub after the ship-time tag push; post-merge checklist)
 
 ### Requirement: Gate, nightly and release build pin the exact Node version

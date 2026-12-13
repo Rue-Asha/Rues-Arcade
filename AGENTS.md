@@ -8,6 +8,7 @@ Kit config lives in `vite.config.ts` (`sveltekit({ ... })`); Kit 3 refuses a `sv
 - proof-full: `npm run proof:full`
 - run: `npm run dev` → http://localhost:5173
 - package: `npm run package` → `dist/rues-arcade-<version>.tgz` + `.sha256` (build, migrations, package.json, lockfile)
+- proof-full-skip: `docs/**, openspec/**, README.md, AGENTS.md, CLAUDE.md, .github/**, scripts/**, src/**/*.test.ts, src/**/*.component.test.ts`
 - ship: merge
 - release: tag
 
@@ -31,7 +32,7 @@ Unit tests live next to the code as `src/**/*.test.ts` (plus `scripts/*.test.ts`
 in `src/lib/testing/component.ts`), also part of `proof`. Behaviour that lives in one screen or component is tested
 there; e2e keeps journeys, reloads and persistence, and the seams between pages.
 E2E tiers by title tag: `@smoke` marks the critical journeys and the tarball runtime test, `@nightly` the long
-matrices (a test never carries both). Local `proof:full` runs all of them; the gate (`gate.yml`) passes
+matrices (a test never carries both). Local `proof:full` skips `@nightly` like the gate (a change that touches a `@nightly` test runs that file explicitly); the gate (`gate.yml`) passes
 `--grep-invert @nightly`; `nightly.yml` (cron 03:47 and `workflow_dispatch`, runner chosen by the picker) runs all.
 Coverage is evidence, not a gate: `npm run coverage -- <vitest file filters>` writes `coverage/coverage-final.json`;
 `npm run coverage:e2e -- <e2e files>` runs them on a sourcemapped measurement build (never `build/`) and writes
