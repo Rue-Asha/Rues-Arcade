@@ -98,17 +98,17 @@ Run in order after the merge. Each ⚠ step leaves the machine and needs Rue's g
 
    It returns `[]`.
 
-2. ⚠ Tag `v0.7.6`, then Rue pushes it:
+2. ⚠ Tag `v0.7.7`, then Rue pushes it:
 
-       git -C /home/Rue/Repos/RA-Echosystem/Rues-Arcade fetch origin && git -C /home/Rue/Repos/RA-Echosystem/Rues-Arcade tag -a v0.7.6 <merge-sha> -m v0.7.6
-       ! git -C /home/Rue/Repos/RA-Echosystem/Rues-Arcade push origin v0.7.6
+       git -C /home/Rue/Repos/RA-Echosystem/Rues-Arcade fetch origin && git -C /home/Rue/Repos/RA-Echosystem/Rues-Arcade tag -a v0.7.7 <merge-sha> -m v0.7.7
+       ! git -C /home/Rue/Repos/RA-Echosystem/Rues-Arcade push origin v0.7.7
 
    Watch the release run; `check-tag`, `build`, `smoke`, `publish` and `bump` must be green:
 
        gh run watch $(gh run list --repo Rue-Asha/Rues-Arcade --workflow release.yml --limit 1 --json databaseId --jq '.[0].databaseId') --repo Rue-Asha/Rues-Arcade --exit-status
-       gh release view v0.7.6 --repo Rue-Asha/Rues-Arcade
+       gh release view v0.7.7 --repo Rue-Asha/Rues-Arcade
 
-   The release lists `rues-arcade-0.7.6.tgz` and its `.sha256`.
+   The release lists `rues-arcade-0.7.7.tgz` and its `.sha256`.
 
 3. ⚠ Dispatch the nightly once and watch it; it must be green with the `@nightly` tests passed in the e2e step:
 
