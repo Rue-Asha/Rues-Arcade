@@ -4,28 +4,29 @@
 
 1. Bump `version` in `package.json` and in `package-lock.json` (root and `packages[""]`) in the change itself:
    feature → minor, fix or tweak → patch.
-2. Merge to `main`. The push run of `ci.yml` runs `checks / build-and-test` on `ubuntu-24.04`, builds the tarball once
-   and uploads it as the `release-tarball` artifact.
+2. Merge to `main`. No `ci` run starts on the merge commit; the PR's `checks / build-and-test` was the gate.
 3. Tag the merge commit and push only that tag:
 
        git fetch
        git tag -a v<version> <merge-sha> -m "v<version>"
        git push origin v<version>
 
-4. `release.yml` runs: `check-tag` (tag equals `v` + `package.json` version, the `ci` push run on that commit passed,
-   its artifact has not expired), `publish` (the tested tarball and its `.sha256` as a GitHub release with provenance
-   attestation, plus the container image built from that tarball, no rebuild from source), `bump` (opens the pin PR in
-   Homelab-Managment, see its `docs/release-bump.md`).
+4. `release.yml` runs, all on `ubuntu-24.04`: `check-tag` (`scripts/release/check-tag.sh`: the tag equals `v` +
+   `package.json` version and the tagged commit is an ancestor of `origin/main`), `build` (`npm ci`, `npm run package`,
+   checksum, uploads `release-tarball` in the same run), `smoke` (`scripts/release/smoke.sh` boots the unpacked tarball
+   with a temp `DATABASE_PATH` and needs `/healthz` 200 within 60 s), `publish` (that tarball and its `.sha256` as a
+   GitHub release with provenance attestation, plus the container image built from the verified tarball, no rebuild
+   from source), `bump` (opens the pin PR in Homelab-Managment, see its `docs/release-bump.md`).
 
-The artifact expires after 90 days. If `check-tag` says it is missing or expired, rerun the `ci` push run
-(`gh run rerun <run-id>`) and push the tag again (delete and re-push the tag only after Rue's go).
+A failed `check-tag`, `build` or `smoke` publishes nothing. Fix the cause, then delete the tag and push it again
+(only after Rue's go); a tag that already has a release fails at `gh release create --verify-tag`.
 
 ## The check name
 
 `ci.yml` (workflow `ci`) calls the job `checks`, which runs the job `build-and-test` of `gate.yml`; GitHub shows it as
 `checks / build-and-test`. The other checks of a PR are `security-baseline / workflow-lint`,
-`security-baseline / secret-scan` and `security-baseline / dependency-review`. `release.yml` finds the push run by
-`--workflow ci.yml --event push`, not by check name.
+`security-baseline / secret-scan` and `security-baseline / dependency-review`. `ci` runs on pull requests only; its `pick` job chooses
+`["self-hosted","homelab-check"]` when the homelab runner is idle and `ubuntu-24.04` when it is busy, offline or missing; nothing runs on a push to `main`. `release.yml` does not depend on `ci`.
 
 ## The `main` ruleset
 
@@ -91,22 +92,23 @@ Playwright runs of different repos stay apart too.
 
 Run in order after the merge. Each ⚠ step leaves the machine and needs Rue's go; `git push` is Rue's.
 
-1. Read-only: the push run of `ci.yml` on the merge commit is green and shows `checks / build-and-test` on
-   `ubuntu-24.04` with a `release-tarball` artifact:
+1. Read-only: the merge started no `ci` run:
 
-       gh run list --repo Rue-Asha/Rues-Arcade --workflow ci.yml --event push --commit <merge-sha> --json databaseId,conclusion
+       gh run list --repo Rue-Asha/Rues-Arcade --workflow ci.yml --commit <merge-sha> --json databaseId
 
-2. ⚠ Tag `v0.7.5`, then Rue pushes it:
+   It returns `[]`.
 
-       git -C /home/Rue/Repos/RA-Echosystem/Rues-Arcade fetch origin && git -C /home/Rue/Repos/RA-Echosystem/Rues-Arcade tag -a v0.7.5 <merge-sha> -m v0.7.5
-       ! git -C /home/Rue/Repos/RA-Echosystem/Rues-Arcade push origin v0.7.5
+2. ⚠ Tag `v0.7.6`, then Rue pushes it:
 
-   Watch the release run; `check-tag`, `publish` and `bump` must be green:
+       git -C /home/Rue/Repos/RA-Echosystem/Rues-Arcade fetch origin && git -C /home/Rue/Repos/RA-Echosystem/Rues-Arcade tag -a v0.7.6 <merge-sha> -m v0.7.6
+       ! git -C /home/Rue/Repos/RA-Echosystem/Rues-Arcade push origin v0.7.6
+
+   Watch the release run; `check-tag`, `build`, `smoke`, `publish` and `bump` must be green:
 
        gh run watch $(gh run list --repo Rue-Asha/Rues-Arcade --workflow release.yml --limit 1 --json databaseId --jq '.[0].databaseId') --repo Rue-Asha/Rues-Arcade --exit-status
-       gh release view v0.7.5 --repo Rue-Asha/Rues-Arcade
+       gh release view v0.7.6 --repo Rue-Asha/Rues-Arcade
 
-   The release lists `rues-arcade-0.7.5.tgz` and its `.sha256`.
+   The release lists `rues-arcade-0.7.6.tgz` and its `.sha256`.
 
 3. ⚠ Dispatch the nightly once and watch it; it must be green with the `@nightly` tests passed in the e2e step:
 

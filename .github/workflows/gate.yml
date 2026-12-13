@@ -1,13 +1,11 @@
 name: gate
 
-# The check and release gate, called by ci.yml. `runner` is a JSON label list:
-# PR checks run on the homelab check host, but a push to main runs on a
-# GitHub-hosted runner, because release.yml publishes the tarball that run uploads.
+# The check gate, called by ci.yml. `runner` is the picker's JSON runs-on value.
 on:
   workflow_call:
     inputs:
       runner:
-        description: JSON list of runs-on labels
+        description: JSON runs-on value, a label list or a single label
         required: true
         type: string
 
@@ -26,11 +24,10 @@ jobs:
         with:
           persist-credentials: false
 
-      # No npm cache: this job also feeds a release, and a poisoned cache would ship.
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           # Keep in step with Homelab-Managment ansible/roles/nodejs/defaults/main.yml (nodejs_version).
-          node-version: 22
+          node-version: 22.24.0
 
       - run: npm ci
 
@@ -66,11 +63,3 @@ jobs:
             playwright-report/
             test-results/
           if-no-files-found: ignore
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: release-tarball
-          path: |
-            dist/*.tgz
-            dist/*.tgz.sha256
-          if-no-files-found: error
